@@ -1,0 +1,151 @@
+# Graduation MIS
+
+A Management Information System (MIS) for poverty-graduation programmes. A graduation programme moves
+extremely poor households out of poverty through a sequenced package: targeting and enrolment, seed capital
+paid in tranches, business training, mentoring visits and Business Savings Groups (BSGs). This system records
+that work and measures progress through baseline, midline and endline surveys against configurable graduation
+criteria. One codebase serves two demo programmes ("Kenya" and "Kaduna, Nigeria") that differ only through
+configuration.
+
+> **Disclaimer.** This is an independent portfolio project. It is not affiliated with, endorsed by or branded
+> as any real organisation. It uses **synthetic (fake) data only**. Do not load real personal data into it.
+
+**Status:** Phase 1 — Foundation. Only the `core` app exists so far (custom user, base models, admin,
+health check). Later phases add the domain, API, integrations and dashboard. See [CHANGELOG.md](CHANGELOG.md).
+
+---
+
+## Quick start (about 5 minutes)
+
+### What you need on your machine
+
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/) (includes Docker Compose).
+- [uv](https://docs.astral.sh/uv/) (Python package manager; it installs Python 3.12 for you).
+- Optional: GNU Make. Every `make` command below has a raw-command alternative.
+  - Windows: `winget install ezwinports.make`. If that ID is not found, run `winget search make`.
+    `choco install make` or `scoop install make` also work. WSL is not needed.
+  - macOS and Linux usually have `make` already.
+
+### Steps
+
+1. Create your local environment file from the template.
+
+   ```sh
+   cp .env.example .env        # macOS / Linux / Git Bash
+   copy .env.example .env      # Windows cmd / PowerShell
+   ```
+
+2. Start PostgreSQL and the app. Migrations run automatically when the app starts.
+
+   ```sh
+   make up
+   # or: docker compose up -d --build
+   ```
+
+3. Create an admin account.
+
+   ```sh
+   make superuser
+   # or: docker compose exec app python manage.py createsuperuser
+   ```
+
+   You log in with your email address, not a username.
+
+4. Open in your browser:
+   - Admin: <http://localhost:8000/admin/>
+   - Health check: <http://localhost:8000/healthz> — should return
+     `{"status": "ok", "db": "ok", "version": "dev"}`.
+
+To stop everything: `make down` (or `docker compose down`). To follow logs: `make logs`
+(or `docker compose logs -f`).
+
+**Port clash?** Compose publishes Postgres on host port `5433` by default, because `5432` is often taken by a
+local Postgres install. Change `POSTGRES_HOST_PORT` in `.env` if `5433` is also taken.
+
+---
+
+## Running the checks
+
+Checks run on your host machine (not in the container) against the Compose Postgres.
+
+```sh
+uv sync          # install dependencies into .venv
+make db          # start only Postgres (or: docker compose up -d db)
+make check       # lint + type-check + migrations check + tests
+```
+
+Raw equivalents of `make check`:
+
+```sh
+uv run ruff check .
+uv run ruff format --check .
+uv run mypy .
+uv run python manage.py makemigrations --check --dry-run --settings=config.settings.test
+uv run pytest
+```
+
+Install the git pre-commit hooks (ruff and secret detection) once per clone:
+
+```sh
+uv run pre-commit install
+```
+
+**Can't run Python on your machine?** Some managed laptops block locally installed Python
+(for example through Windows Application Control). Run the same checks inside a Linux container
+instead. Only Docker is needed:
+
+```sh
+make check-docker
+# or, without make:
+docker compose --profile tools run --rm --build tools make check
+```
+
+Run `make help` to list every target. Phase 1 targets: `help`, `up`, `down`, `logs`, `db`, `migrate`,
+`superuser`, `shell`, `test`, `cov`, `lint`, `fmt`, `type`, `migrations-check`, `check`, `check-docker`.
+`seed` arrives in Phase 2 and `export` in Phase 8.
+
+---
+
+## Repository layout
+
+```
+graduation-mis/
+├── config/              # settings (base, local, test, production), urls, wsgi, asgi
+├── apps/
+│   └── core/            # User, TimeStampedModel, BaseModel, health check (Phase 1)
+├── templates/
+├── static/vendor/       # vendored front-end assets (no CDNs)
+├── docs/                # architecture, configuration, ADRs (more in later phases)
+├── tests/               # mirrors apps/
+├── .github/workflows/   # CI
+├── Dockerfile
+├── docker-compose.yml
+├── Makefile
+├── pyproject.toml / uv.lock
+└── .env.example
+```
+
+Planned apps (`participants`, `livelihoods`, `monitoring`, `integrations`, `api`, `dashboard`) are added in
+their phases. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+---
+
+## Documentation
+
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — system context, app boundaries, request and data flows.
+- [docs/CONFIGURATION.md](docs/CONFIGURATION.md) — settings modules and every environment variable.
+- [docs/adr/](docs/adr/README.md) — Architecture Decision Records.
+- [CHANGELOG.md](CHANGELOG.md) — release history.
+
+Deployment, runbook and data-protection documents arrive in later phases (8 and 9).
+
+---
+
+## Screenshots
+
+Coming in Phase 7.
+
+## Demo
+
+Demo logins per role (Programme Admin, M&E Officer, Field Mentor, Government Viewer) will be listed here in
+Phase 9. See [ADR 0007](docs/adr/0007-demo-mode.md) for how demo mode works.

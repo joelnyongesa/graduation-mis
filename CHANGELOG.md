@@ -1,0 +1,44 @@
+# Changelog
+
+All notable changes to this project are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+## [0.1.0] - 2026-11-22
+
+Phase 1 — Foundation.
+
+### Added
+
+- Repository layout with a modular-monolith structure (`config/`, `apps/`, `tests/`, `docs/`).
+- Split settings: `config/settings/base.py`, `local.py`, `test.py` and `production.py`, selected with
+  `DJANGO_SETTINGS_MODULE`. Configuration read from environment variables via `django-environ`; `.env` is
+  read in local development only.
+- Custom `User` model (`core.User`): email as the login, UUID primary key, `full_name`, email stored
+  lowercase and unique case-insensitively.
+- Abstract `TimeStampedModel` (`created_at`, `updated_at`) and `BaseModel` (UUID primary key plus timestamps)
+  in `apps/core/models.py`.
+- Django admin for users.
+- `GET /healthz` health check: returns `{"status": "ok", "db": "ok", "version": "<GIT_SHA>"}`, or HTTP 503
+  when the database is unreachable. No authentication and no data. Exempt from the HTTPS redirect.
+- Production security settings: HTTPS redirect, secure cookies, HSTS (30 days), proxy SSL header, JSON logs
+  to stdout, compressed static files served by whitenoise.
+- `Dockerfile` (Debian 13 slim, non-root, multi-stage) and `docker-compose.yml` (app and PostgreSQL 16 on
+  host port 5433); migrations run on app start.
+- `devtools` image stage and `tools` Compose service, so `make check-docker` runs every check in Linux on
+  hosts that cannot run Python locally.
+- `Makefile` with targets: `help`, `up`, `down`, `logs`, `db`, `migrate`, `superuser`, `shell`, `test`,
+  `cov`, `lint`, `fmt`, `type`, `migrations-check`, `check`, `check-docker`.
+- CI workflow (GitHub Actions): dependency sync, ruff lint and format check, mypy, missing-migrations check,
+  pytest with coverage against PostgreSQL 16, and a Docker build.
+- Dependabot weekly updates for GitHub Actions and uv dependencies.
+- Pre-commit hooks: ruff and detect-secrets.
+- Documentation: `README.md`, `docs/ARCHITECTURE.md`, `docs/CONFIGURATION.md`, ADRs 0001–0007, pull request
+  template.
+
+<!-- TODO: replace OWNER with the GitHub account once the repository is published. -->
+[Unreleased]: https://github.com/OWNER/graduation-mis/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/OWNER/graduation-mis/releases/tag/v0.1.0

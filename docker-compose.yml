@@ -1,0 +1,67 @@
+# DEVELOPMENT Compose file: runs Django's runserver with the source code mounted, so edits reload live.
+# Production does NOT use this file; it runs the image's default gunicorn CMD (see Dockerfile).
+
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: graduation_mis
+      POSTGRES_USER: graduation_mis
+      POSTGRES_PASSWORD: graduation_mis
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    # Published on localhost only. Default host port 5433 avoids clashing with a locally installed Postgres.
+    ports:
+      - "127.0.0.1:${POSTGRES_HOST_PORT:-5433}:5432"
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "graduation_mis", "-d", "graduation_mis"]
+      interval: 5s
+      retries: 10
+
+  app:
+    # `make up` builds this tag with plain `docker build` (avoids a Compose/Bake entitlement
+    # prompt seen on some Docker Desktop setups); `docker compose up --build` also works.
+    image: graduation-mis:dev
+    build:
+      context: .
+      args:
+        GIT_SHA: dev
+    # .env is optional; values under "environment" below take precedence over it.
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DJANGO_SETTINGS_MODULE: config.settings.local
+      # Inside Compose the database host is the "db" service (.env holds the host-side URL on port 5433).
+      DATABASE_URL: postgres://graduation_mis:graduation_mis@db:5432/graduation_mis
+      DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1
+    command: sh -c "python manage.py migrate --noinput && python manage.py runserver 0.0.0.0:8000"
+    ports:
+      - "127.0.0.1:8000:8000"
+    # Mount the source over /app for live reload. The venv lives in /opt/venv, so it is not hidden.
+    volumes:
+      - .:/app
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # Lint, type-check and test in Linux, for hosts that cannot run Python locally.
+  # Only started on demand: `make check-docker` (profile "tools" keeps it out of `make up`).
+  tools:
+    profiles: ["tools"]
+    image: graduation-mis-tools:latest
+    build:
+      context: .
+      target: devtools
+    environment:
+      DJANGO_SETTINGS_MODULE: config.settings.test
+      DATABASE_URL: postgres://graduation_mis:graduation_mis@db:5432/graduation_mis
+      RUN: ""
+    volumes:
+      - .:/app
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:

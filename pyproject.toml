@@ -1,0 +1,99 @@
+[project]
+name = "graduation-mis"
+version = "0.1.0"
+description = "Management Information System for poverty-graduation programmes (portfolio project, synthetic data only)."
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "django>=5.2,<5.3",
+    "django-environ>=0.12",
+    "gunicorn>=23.0",
+    "psycopg[binary]>=3.2",
+    "whitenoise>=6.8",
+]
+
+[dependency-groups]
+dev = [
+    "detect-secrets>=1.5",
+    "django-stubs[compatible-mypy]>=5.1",
+    "factory-boy>=3.3",
+    "faker>=30.0",
+    "mypy>=1.13",
+    "pre-commit>=4.0",
+    "pytest>=8.3",
+    "pytest-cov>=6.0",
+    "pytest-django>=4.9",
+    "ruff>=0.8",
+]
+
+[tool.uv]
+# This is an application, not a library: uv manages dependencies only.
+package = false
+
+# ---------------------------------------------------------------- ruff
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = ["**/migrations/*"]
+
+[tool.ruff.lint]
+select = [
+    "E",   # pycodestyle errors
+    "W",   # pycodestyle warnings
+    "F",   # pyflakes
+    "I",   # import sorting
+    "B",   # bugbear
+    "UP",  # pyupgrade
+    "DJ",  # django
+    "S",   # bandit (security)
+    "SIM", # simplify
+]
+
+[tool.ruff.lint.per-file-ignores]
+# Settings modules re-export base settings with a star import.
+"config/settings/*.py" = ["F403", "F405"]
+# local.py loads .env before importing base settings, so imports come after code.
+"config/settings/local.py" = ["E402", "F403", "F405"]
+# test.py holds a fixed, non-secret key used only by the test suite.
+"config/settings/test.py" = ["F403", "F405", "S105"]
+# Tests use assert and fixed dummy passwords.
+"tests/**/*.py" = ["S101", "S105", "S106", "S603"]
+
+# ---------------------------------------------------------------- mypy
+[tool.mypy]
+python_version = "3.12"
+strict = true
+plugins = ["mypy_django_plugin.main"]
+exclude = ["/migrations/", "^\\.venv/"]
+
+# Strict typing targets application code (SPEC.md §18). Test functions stay unannotated,
+# and factory_boy's type hints are incomplete, so test bodies are not type-checked.
+[[tool.mypy.overrides]]
+module = ["tests.*"]
+disallow_untyped_defs = false
+disallow_incomplete_defs = false
+disallow_untyped_calls = false
+check_untyped_defs = false
+
+[[tool.mypy.overrides]]
+module = ["environ.*"]
+ignore_missing_imports = true
+
+[tool.django-stubs]
+django_settings_module = "config.settings.test"
+
+# ---------------------------------------------------------------- pytest
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings.test"
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+addopts = "-ra --strict-markers --strict-config"
+
+[tool.coverage.run]
+source = ["apps"]
+branch = true
+omit = ["*/migrations/*"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true

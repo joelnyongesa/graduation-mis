@@ -28,6 +28,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   size at least 1, lowest-level area in the same programme, answers matching the programme's questions).
   `participants.services.register_household` assigns the code and the eligibility score.
 - A programme's eligibility questions cannot change once it has households.
+- `Participant` (unique code, status and exit-reason rules, plausible year of birth), `ParticipantIdentity`
+  (national ID and phone kept apart; phone in international format) and `ConsentRecord` (known method,
+  withdrawal after it was obtained, at most one active consent per participant).
+- Names, national IDs and phone numbers are masked as `[redacted]` in the audit log, so anonymisation
+  leaves no personal values behind there.
 
 ## [0.1.0] - 2026-11-22
 

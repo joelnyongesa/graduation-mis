@@ -9,7 +9,15 @@ from factory.faker import Faker
 
 from apps.core.demo_data import KENYA
 from apps.core.models import AdminArea, Programme, ProgrammeMembership, Role, User
-from apps.participants.models import Cohort, Household
+from apps.participants.models import (
+    Cohort,
+    ConsentMethod,
+    ConsentRecord,
+    Household,
+    Participant,
+    ParticipantIdentity,
+    Sex,
+)
 from apps.participants.services import compute_eligibility_score
 
 DEFAULT_TEST_PASSWORD = "test-password-123"
@@ -119,3 +127,38 @@ class HouseholdFactory(DjangoModelFactory[Household]):
             o.programme.eligibility_questions, o.eligibility_answers
         )
     )
+
+
+class ParticipantFactory(DjangoModelFactory[Participant]):
+    """A participant without consent. Bypasses enrol_participant: use it for test setup."""
+
+    class Meta:
+        model = Participant
+
+    household = SubFactory(HouseholdFactory)
+    cohort = LazyAttribute(lambda o: CohortFactory(programme=o.household.programme))
+    code = Sequence(lambda n: f"TST-2026-{n:06d}")
+    first_name = Faker("first_name")
+    last_name = Faker("last_name")
+    sex = Sex.FEMALE
+    year_of_birth = 1990
+
+
+class ParticipantIdentityFactory(DjangoModelFactory[ParticipantIdentity]):
+    class Meta:
+        model = ParticipantIdentity
+
+    participant = SubFactory(ParticipantFactory)
+    national_id = Sequence(lambda n: f"{n:08d}")
+    phone_number = Sequence(lambda n: f"+254700{n:06d}")
+
+
+class ConsentRecordFactory(DjangoModelFactory[ConsentRecord]):
+    class Meta:
+        model = ConsentRecord
+
+    participant = SubFactory(ParticipantFactory)
+    consent_version = "v1"
+    obtained_at = dt.datetime(2026, 1, 15, 9, tzinfo=dt.UTC)
+    obtained_by = SubFactory(UserFactory)
+    method = ConsentMethod.SIGNED

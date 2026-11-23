@@ -4,6 +4,8 @@ from django.urls import path
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 from rest_framework.routers import DefaultRouter
 
+from apps.integrations.kobo.views import KoboIngestView
+
 from . import views
 
 router = DefaultRouter(trailing_slash=True)
@@ -25,5 +27,7 @@ app_name = "api"
 urlpatterns = [
     path("schema/", SpectacularAPIView.as_view(), name="schema"),
     path("docs/", SpectacularSwaggerView.as_view(url_name="api:schema"), name="docs"),
+    # Kobo/ODK webhook (SPEC.md §10.1, ADR 0014); authenticated by the form's ingest token.
+    path("integrations/kobo/<slug:form_slug>/", KoboIngestView.as_view(), name="kobo-ingest"),
     *router.urls,
 ]

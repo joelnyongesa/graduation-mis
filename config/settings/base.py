@@ -41,6 +41,7 @@ INSTALLED_APPS = [
     "apps.participants",
     "apps.livelihoods",
     "apps.monitoring",
+    "apps.integrations.kobo",
     "apps.api",
 ]
 

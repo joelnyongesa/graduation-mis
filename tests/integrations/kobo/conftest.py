@@ -6,13 +6,13 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
-from apps.integrations.kobo.models import FormMapping, Target
-from apps.integrations.kobo.services import set_ingest_token
 from django.urls import reverse
 from rest_framework.test import APIClient
 
 from apps.core.models import Role
 from apps.core.services import set_membership_areas
+from apps.integrations.kobo.models import FormMapping, Target
+from apps.integrations.kobo.services import set_ingest_token
 from tests.factories import (
     CohortFactory,
     HouseholdFactory,
@@ -81,7 +81,7 @@ def load_payload(target):
 class Form:
     mapping: FormMapping
     token: str
-    payload: dict
+    payload: dict[str, object]
 
     @property
     def url(self):

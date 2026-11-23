@@ -8,6 +8,7 @@ from django.apps import apps
 # Models from our own apps that are deliberately not audit-logged, with the reason.
 NOT_AUDITED: dict[str, str] = {
     "core.CodeSequence": "a counter; each increment is implied by the audited record (ADR 0009)",
+    "kobo.RawSubmission": "it is itself a log of inbound payloads (SPEC.md §6, ADR 0014)",
 }
 
 

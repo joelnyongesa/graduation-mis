@@ -3,12 +3,12 @@
 import io
 
 import pytest
-from apps.integrations.kobo.models import FormMapping, RawSubmission, SubmissionStatus, Target
-from apps.integrations.kobo.services import reprocess_submission
 from django.core.exceptions import ValidationError
 from django.core.management import CommandError, call_command
 from django.db import IntegrityError
 
+from apps.integrations.kobo.models import FormMapping, RawSubmission, SubmissionStatus, Target
+from apps.integrations.kobo.services import reprocess_submission
 from apps.monitoring.models import OutcomeSurvey
 from apps.participants.models import Participant
 from tests.factories import AdminAreaFactory, HouseholdFactory, ProgrammeFactory
@@ -263,3 +263,34 @@ def test_form_mapping_admin_loads(superuser_client, survey_form):
     page = superuser_client.get(f"/admin/kobo/formmapping/{survey_form.mapping.pk}/change/")
     assert page.status_code == 200
     assert survey_form.token not in page.content.decode()
+
+
+def test_admin_shows_a_new_token_once_on_create_and_on_rotate(superuser_client, programme):
+    import json
+
+    from django.contrib.messages import get_messages
+
+    response = superuser_client.post(
+        "/admin/kobo/formmapping/add/",
+        {
+            "programme": str(programme.pk),
+            "form_slug": "admin-made",
+            "target": Target.OUTCOME_SURVEY,
+            "field_map": json.dumps(field_map_for(programme, Target.OUTCOME_SURVEY)),
+            "is_active": "on",
+        },
+    )
+    mapping = FormMapping.objects.get(form_slug="admin-made")
+    created_messages = [str(m) for m in get_messages(response.wsgi_request)]
+    first_hash = mapping.token_hash
+
+    rotate = superuser_client.post(
+        "/admin/kobo/formmapping/",
+        {"action": "rotate_token", "_selected_action": [str(mapping.pk)]},
+    )
+    mapping.refresh_from_db()
+
+    assert first_hash
+    assert any("Ingest token for admin-made" in m for m in created_messages)
+    assert mapping.token_hash != first_hash
+    assert rotate.status_code == 302

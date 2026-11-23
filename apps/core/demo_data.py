@@ -99,3 +99,34 @@ KADUNA: dict[str, Any] = {
 }
 
 DEMO_PROGRAMMES: dict[str, dict[str, Any]] = {"kenya": KENYA, "kaduna": KADUNA}
+
+# Livelihoods and graduation settings for the demo, in each programme's currency. Synthetic: these
+# amounts and thresholds are invented to exercise the system and are not any programme's policy.
+DEMO_LIVELIHOODS: dict[str, dict[str, Any]] = {
+    "kenya": {
+        "tranche_amount": 15_000,
+        "saving_range": (200, 800),
+        "criteria": [
+            ("monthly_income", "gte", 6_000),
+            ("monthly_savings", "gte", 500),
+            ("asset_value", "gte", 30_000),
+            ("food_secure", "is_true", None),
+            ("children_in_school", "is_true", None),
+            ("has_active_business", "is_true", None),
+            ("is_savings_group_member", "is_true", None),
+        ],
+    },
+    "kaduna": {
+        "tranche_amount": 100_000,
+        "saving_range": (1_000, 5_000),
+        "criteria": [
+            ("monthly_income", "gte", 40_000),
+            ("monthly_savings", "gte", 3_000),
+            ("asset_value", "gte", 150_000),
+            ("food_secure", "is_true", None),
+            ("children_in_school", "is_true", None),
+            ("has_active_business", "is_true", None),
+            ("is_savings_group_member", "is_true", None),
+        ],
+    },
+}

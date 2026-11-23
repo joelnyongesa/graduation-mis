@@ -8,6 +8,14 @@ from django.test import override_settings
 from apps.core.demo import DEMO_USERS
 from apps.core.demo_data import KADUNA, KENYA
 from apps.core.models import AdminArea, Programme, Role, User
+from apps.livelihoods.models import Business, Disbursement, SavingsEntry, SavingsGroup
+from apps.monitoring.models import (
+    GraduationCriterion,
+    GraduationRecord,
+    MentorVisit,
+    OutcomeSurvey,
+)
+from apps.monitoring.services import business_in_mentor_scope
 from apps.participants.models import ConsentRecord, Household, Participant
 from tests.factories import ProgrammeFactory
 
@@ -140,3 +148,44 @@ def test_reset_recreates_demo_data_and_leaves_other_programmes_alone():
 def test_households_must_be_positive():
     with pytest.raises(CommandError, match="at least 1"):
         call_command("seed_demo", "--households", "0")
+
+
+# --- Phase 4: livelihoods, monitoring and graduation ---------------------------------------------
+# One seed shared by all checks: seeding with livelihoods is slow (about 0.3 s per household).
+
+
+def test_seed_creates_livelihoods_visits_surveys_and_graduations_once():
+    call_command("seed_demo", "--households", "24")
+    programmes = Programme.objects.filter(code__in=[KENYA["code"], KADUNA["code"]])
+    for programme in programmes:
+        assert Business.objects.filter(programme=programme).exists()
+        assert Disbursement.objects.filter(business__programme=programme).exists()
+        assert SavingsGroup.objects.filter(programme=programme).exists()
+        assert SavingsEntry.objects.filter(group__programme=programme).exists()
+        assert OutcomeSurvey.objects.filter(household__programme=programme).exists()
+        assert GraduationCriterion.objects.filter(programme=programme).count() == 7
+
+    records = GraduationRecord.objects.filter(household__programme__in=programmes)
+    assert records.exists()
+    for record in records:
+        assert record.result["eligible"] is True
+        assert {p.cohort.name for p in record.household.participants.all()} == {"2025 cohort"}
+
+    visits = MentorVisit.objects.filter(business__programme__in=programmes)
+    assert visits.exists()
+    for visit in visits.select_related("business", "mentor"):
+        assert business_in_mentor_scope(visit.business, visit.mentor)
+
+    counts = (Business.objects.count(), OutcomeSurvey.objects.count(), records.count())
+    call_command("seed_demo", "--households", "24")
+    assert (Business.objects.count(), OutcomeSurvey.objects.count(), records.count()) == counts
+
+
+@override_settings(DEMO_MODE=True, DEMO_USER_PASSWORD=DEMO_PASSWORD)
+def test_reset_removes_livelihoods_and_reseeds():
+    call_command("seed_demo", "--households", "6")
+    first_business = Business.objects.order_by("code").first()
+    call_command("seed_demo", "--households", "6", "--reset")
+    assert not Business.objects.filter(pk=first_business.pk).exists()
+    assert Business.objects.exists()
+    assert Household.objects.count() == 12  # 6 per programme

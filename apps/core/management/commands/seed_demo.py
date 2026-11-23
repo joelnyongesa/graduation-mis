@@ -40,3 +40,10 @@ class Command(BaseCommand):
             self.stdout.write(self.style.SUCCESS(f"{code}: created {count} households."))
         for code in summary.skipped:
             self.stdout.write(f"{code}: already has households; left them unchanged.")
+        for code, lv in summary.livelihoods.items():
+            self.stdout.write(
+                self.style.SUCCESS(
+                    f"{code}: created {lv.businesses} businesses and {lv.savings_groups} savings "
+                    f"groups; {lv.graduated} households graduated."
+                )
+            )

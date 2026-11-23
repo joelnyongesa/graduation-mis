@@ -39,6 +39,7 @@ from apps.participants.services import (
     register_household,
 )
 
+from . import demo_livelihoods
 from .demo_data import DEMO_PROGRAMMES
 from .models import AdminArea, CodeSequence, Programme, ProgrammeMembership, Role, User
 from .services import set_membership_areas
@@ -52,7 +53,8 @@ DEMO_USERS: dict[str, Role] = {
     "mentor.demo@example.org": Role.FIELD_MENTOR,
     "viewer.demo@example.org": Role.GOVERNMENT_VIEWER,
 }
-CONSENT_COLLECTOR = "me.demo@example.org"
+CONSENT_COLLECTOR = "me.demo@example.org"  # also records disbursements and graduations
+MENTOR = "mentor.demo@example.org"
 CONSENT_VERSION = "v1.0"
 
 # Real names for the top level only; every lower level gets an obviously synthetic name, so the
@@ -80,6 +82,7 @@ class DemoError(Exception):
 class SeedSummary:
     households_created: dict[str, int] = field(default_factory=dict)
     skipped: list[str] = field(default_factory=list)
+    livelihoods: dict[str, demo_livelihoods.LivelihoodsSummary] = field(default_factory=dict)
 
 
 def check_demo_password() -> str | None:
@@ -97,7 +100,11 @@ def check_demo_password() -> str | None:
 
 
 def seed(*, households: int = 300) -> SeedSummary:
-    """Create or update both demo programmes. Households are only added to an empty programme."""
+    """Create or update both demo programmes.
+
+    Households are only added to an empty programme; livelihoods, surveys and graduations only to
+    a programme without businesses.
+    """
     password = check_demo_password()
     summary = SeedSummary()
     with disable_auditlog(), transaction.atomic():
@@ -109,11 +116,16 @@ def seed(*, households: int = 300) -> SeedSummary:
             _upsert_memberships(programme, users)
             if programme.households.exists():
                 summary.skipped.append(programme.code)
-                continue
-            _create_households(
-                programme, name, lowest, cohorts, users[CONSENT_COLLECTOR], households
+            else:
+                _create_households(
+                    programme, name, lowest, cohorts, users[CONSENT_COLLECTOR], households
+                )
+                summary.households_created[programme.code] = households
+            livelihoods = demo_livelihoods.seed_programme(
+                programme, name, recorder=users[CONSENT_COLLECTOR], mentor=users[MENTOR]
             )
-            summary.households_created[programme.code] = households
+            if livelihoods is not None:
+                summary.livelihoods[programme.code] = livelihoods
     return summary
 
 
@@ -127,6 +139,7 @@ def reset() -> None:
     codes = [config["code"] for config in DEMO_PROGRAMMES.values()]
     with disable_auditlog(), transaction.atomic():
         programmes = Programme.objects.filter(code__in=codes)
+        demo_livelihoods.reset(programmes)
         participants = Participant.objects.filter(household__programme__in=programmes)
         ConsentRecord.objects.filter(participant__in=participants).delete()
         ParticipantIdentity.objects.filter(participant__in=participants).delete()

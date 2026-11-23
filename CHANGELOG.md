@@ -7,6 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-11-23
+
+Phase 4 — Livelihoods and monitoring.
+
+### Added
+
+- `livelihoods` app: businesses with 1–3 owners, seed-capital disbursements numbered by tranche,
+  Business Savings Groups with memberships and savings/loan entries, all created through services.
+- `monitoring` app: outcome surveys (baseline, midline, endline), configurable graduation criteria with
+  database checks that the operator fits the metric, and mentor visits with a fixed yes/no checklist,
+  recorded only by a Field Mentor covering the business's area.
+- Graduation engine: `evaluate_household` explains each criterion (pass, fail, missing, not applicable);
+  `graduate_household` graduates eligible households and stores a `GraduationRecord` with the evidence
+  (ADR 0012). New capability `graduate_household` for Programme Admins and M&E Officers.
+- Permission-scoped selectors for businesses, disbursements, savings groups, mentor visits, surveys and
+  graduation results. Businesses are scoped for Field Mentors through their owners' households.
+- `seed_demo` now also creates synthetic criteria, savings groups, businesses, disbursements, mentor
+  visits, surveys and graduations for both demo programmes.
+- `docs/GRADUATION.md` with a worked example checked by a test; ADR 0012.
+
+### Changed
+
+- Graduation criteria can no longer be deleted in the admin; untick "active" instead.
+
 ## [0.3.0] - 2026-11-23
 
 Phase 3 — Permissions.

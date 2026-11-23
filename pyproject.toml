@@ -1,6 +1,6 @@
 [project]
 name = "graduation-mis"
-version = "0.3.0"
+version = "0.4.0"
 description = "Management Information System for poverty-graduation programmes (portfolio project, synthetic data only)."
 readme = "README.md"
 requires-python = ">=3.12,<3.13"

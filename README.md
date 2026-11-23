@@ -133,7 +133,9 @@ their phases. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 ## Documentation
 
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — system context, app boundaries, request and data flows.
-- [docs/CONFIGURATION.md](docs/CONFIGURATION.md) — settings modules and every environment variable.
+- [docs/CONFIGURATION.md](docs/CONFIGURATION.md) — settings modules, every environment variable, and
+  how to configure a new programme.
+- [docs/DATA_PROTECTION.md](docs/DATA_PROTECTION.md) — data-protection rules mapped to features.
 - [docs/adr/](docs/adr/README.md) — Architecture Decision Records.
 - [CHANGELOG.md](CHANGELOG.md) — release history.
 

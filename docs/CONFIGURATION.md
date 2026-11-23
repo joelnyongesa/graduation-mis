@@ -75,16 +75,178 @@ uv run python manage.py check --deploy --settings=config.settings.production
 
 ## Configuring a new programme
 
-Programme configuration is covered from Phase 2. Programmes are configured in the Django admin, not in
-code. See [ADR 0003](adr/0003-programme-configuration-model.md).
+Programmes are configured in the Django admin, not in code. See
+[ADR 0003](adr/0003-programme-configuration-model.md). Work in this order: programme, then admin areas from
+the top down, then memberships. The admin validates every save; an invalid value is shown next to its field
+and nothing is saved.
+
+1. **Programmes → Add**: fill in the fields below, including the eligibility questions.
+2. **Admin areas → Add**: create the top level first, then each lower level.
+3. **Programme memberships → Add**: give each user a role; assign areas to Field Mentors.
+
+### Programme fields
+
+| Field | Example | Rules |
+|---|---|---|
+| Name | `Kenya Graduation Programme` | Free text, up to 150 characters. |
+| Code | `KEN-GRAD` | Unique across programmes, up to 30 characters. |
+| Code prefix | `KEN` | Exactly three capital letters, unique across programmes. Starts every household and participant code (see [Human-readable codes](#human-readable-codes) and [ADR 0009](adr/0009-human-readable-codes.md)). |
+| Country code | `KE` | Two capital letters (ISO 3166-1 alpha-2). Only the format is checked, not that the country exists. |
+| Currency | `KES` | Three capital letters (ISO 4217). Only the format is checked. |
+| Time zone | `Africa/Nairobi` | An IANA time zone name. Dates are shown in this time zone, and code years follow it. |
+| Admin level names | `County,Sub-county,Ward,Village` | See [Admin levels](#admin-levels). |
+| Eligibility questions | JSON | See [Eligibility questions](#eligibility-questions). |
+| Active | ticked | Untick to retire a programme without deleting its data. |
+
+The format rules for code prefix, country code, currency and number of levels are also database
+constraints, so they hold even outside the admin.
 
 ### Admin levels
 
-Planned (Phase 2).
+`admin_level_names` lists the programme's geography levels **from the top down**, separated by commas in the
+admin form. The demo programmes use:
+
+| Programme | Admin level names |
+|---|---|
+| Kenya | `County,Sub-county,Ward,Village` |
+| Kaduna, Nigeria | `State,LGA,Ward,Community` |
+
+Rules:
+
+- Between 1 and 6 levels.
+- Names cannot be blank and must differ from each other (ignoring capital letters).
+- Do not put a comma inside a level name; the comma separates levels.
+- You can add a level at the bottom at any time.
+- You cannot remove a level that already has areas. Move or delete those areas first.
+
+#### Adding admin areas
+
+Create areas **from the top down** in **Admin areas → Add**. Each area has a programme, a parent, a level, a
+name and a code.
+
+- **Level** is a number counted from 0. In Kenya: `0` = County, `1` = Sub-county, `2` = Ward, `3` = Village.
+- A **top-level** area (level 0) has no parent. Every other area must have a parent.
+- An area's level must be exactly **one below its parent's** level, and the parent must be in the **same
+  programme**.
+- The level cannot be deeper than the programme has levels.
+- **Code** must be unique within the programme (for example `KE-047-02`). Areas in different programmes may
+  reuse a code.
+- Two areas with the same parent cannot have the same name, and neither can two top-level areas in one
+  programme.
+
+Households are always placed in a **lowest-level** area (a Village or Community in the demo programmes).
+
+The level, parent and programme rules involve more than one row, so the application checks them (on save in
+the admin, and in the services), not the database. See
+[ADR 0008](adr/0008-cross-row-invariants-in-application-code.md).
+
+### Memberships and roles
+
+A **Programme membership** gives one user one role in one programme. A user can belong to several
+programmes, but has only one membership (one role) per programme.
+
+| Role | Areas |
+|---|---|
+| Programme Admin | Not used |
+| M&E Officer | Not used |
+| Field Mentor | **Required**: at least one area. The mentor works in those areas and all areas below them. |
+| Government Viewer | Not used |
+
+Every area assigned to a membership must belong to that membership's programme. What each role may see and
+do is set out in SPEC.md §7 and is enforced from Phase 3.
 
 ### Eligibility questions
 
-Planned (Phase 2).
+`eligibility_questions` is a JSON document holding the targeting questions used to score a household when it
+is registered. Each question carries points; a household's **eligibility score** is the total of its points.
+
+Example (abridged from the Kenya demo configuration in `apps/core/demo_data.py`):
+
+```json
+{
+  "questions": [
+    {
+      "key": "no_livestock",
+      "label": "Household owns no livestock",
+      "type": "boolean",
+      "points": 3
+    },
+    {
+      "key": "meals_per_day",
+      "label": "Meals the household ate yesterday",
+      "type": "choice",
+      "options": [
+        {"value": "one", "label": "One or none", "points": 3},
+        {"value": "two", "label": "Two", "points": 1},
+        {"value": "three_plus", "label": "Three or more", "points": 0}
+      ]
+    }
+  ]
+}
+```
+
+A household's answers to these questions look like this:
+
+```json
+{"no_livestock": true, "meals_per_day": "two"}
+```
+
+#### Question types and scoring
+
+| Type | Answer | Points scored |
+|---|---|---|
+| `boolean` | `true` or `false` | The question's `points` when the answer is `true`; 0 when `false`. |
+| `choice` | One option's `value` | The chosen option's `points`. |
+
+The score is the sum over all questions. With the example above, `{"no_livestock": true,
+"meals_per_day": "two"}` scores 3 + 1 = **4**. Phrase boolean questions so that `true` means "poorer"; then a
+higher score means a more eligible household. The configuration has no pass mark: the score is used to rank
+and select households.
+
+#### Validation rules
+
+The admin rejects the document unless all of the following hold. The error names the exact place of the
+problem, for example `questions[1].options[0].points: must be a whole number`.
+
+- The top level is an object with only a `questions` key.
+- `questions` is a list of **1 to 30** questions.
+- Each question has exactly these keys, and no others:
+  - `boolean`: `key`, `label`, `type`, `points`;
+  - `choice`: `key`, `label`, `type`, `options`.
+- `key` is lowercase letters, digits or `_`, starts with a letter, is at most 50 characters, and is
+  **unique** within the programme.
+- `label` is non-empty text of at most 200 characters.
+- `type` is `boolean` or `choice`.
+- `points` is a whole number from **0 to 100**. `true`/`false` and decimals are not accepted.
+- A `choice` question has **2 to 20** options. Each option has exactly `value`, `label` and `points`;
+  `value` follows the same rules as `key` and is unique within the question.
+
+A household's answers must answer **every** question and **no others**: `true` or `false` for a `boolean`
+question, and one of the option values for a `choice` question.
+
+#### Changing questions
+
+Once a programme has households, its eligibility questions **cannot be changed**. The households have already
+been scored against them; changing the questions would make the stored answers and scores disagree with the
+configuration. Get the questions right before registering households. See
+[ADR 0008](adr/0008-cross-row-invariants-in-application-code.md).
+
+### Human-readable codes
+
+Households and participants get a code people can read out and write down, in the form
+`<code prefix>-<year>-<6-digit number>`, for example `KEN-2026-000123`.
+
+- The prefix is the programme's **code prefix**. Because prefixes are unique, every code is unique across
+  the whole system.
+- The year is the current year in the **programme's time zone**. Numbering restarts at `000001` each year.
+- Households and participants are numbered separately, so a household and its participant usually have
+  different numbers.
+- Numbers are never reused. If a registration fails part-way, its number is skipped and leaves a gap. This
+  is expected.
+- A programme can issue at most 999,999 codes of each kind per year.
+- Changing the code prefix later does not change codes already issued.
+
+Codes are generated by `core.services.next_code`. See [ADR 0009](adr/0009-human-readable-codes.md).
 
 ### Graduation criteria
 

@@ -6,7 +6,7 @@ Graduation MIS records the delivery of a poverty-graduation programme (enrolment
 savings groups) and measures household progress against configurable graduation criteria. It must be simple
 enough for a government ICT team with moderate Django skills to deploy, run and support.
 
-This document describes the system as it stands in **Phase 1** and marks what is planned for later phases.
+This document describes the system as it stands in **Phase 2** and marks what is planned for later phases.
 
 ## System context
 
@@ -46,8 +46,8 @@ flowchart LR
     Export -->|writes Parquet| Lake
 ```
 
-In Phase 1 only the Django admin, `/healthz` and PostgreSQL exist. The API (Phase 5), Kobo ingestion
-(Phase 6), dashboard (Phase 7) and export (Phase 8) are planned.
+In Phase 2 the Django admin, `/healthz`, PostgreSQL and the `seed_demo` command exist. The API (Phase 5),
+Kobo ingestion (Phase 6), dashboard (Phase 7) and export (Phase 8) are planned.
 
 ## Modular monolith
 
@@ -56,8 +56,8 @@ boundaries. See [ADR 0001](adr/0001-modular-monolith.md).
 
 | App | Responsibility | Status |
 |---|---|---|
-| `core` | `User`, `TimeStampedModel`, `BaseModel`, health check. Later: `Programme`, `AdminArea`, `ProgrammeMembership`, roles, permissions | **Exists (Phase 1)**; programme models Phase 2, permissions Phase 3 |
-| `participants` | `Household`, `Participant`, `ParticipantIdentity`, `ConsentRecord`, `Cohort` | Planned, Phase 2 |
+| `core` | `User`, `TimeStampedModel`, `BaseModel`, health check; `Programme` (configuration), `AdminArea` (geography tree), `ProgrammeMembership` (roles), `CodeSequence` (human-readable codes); eligibility-questions validation; `seed_demo`. Later: permissions | **Exists (Phases 1–2)**; permissions Phase 3 |
+| `participants` | `Cohort`, `Household`, `Participant`, `ParticipantIdentity`, `ConsentRecord`; household registration with eligibility scoring; enrolment with consent | **Exists (Phase 2)** |
 | `livelihoods` | `Business`, `Disbursement`, `SavingsGroup`, memberships, `SavingsEntry` | Planned, Phase 4 |
 | `monitoring` | `MentorVisit`, `OutcomeSurvey`, `GraduationCriterion`, graduation engine | Planned, Phase 4 |
 | `integrations/kobo` | Webhook, `RawSubmission`, `FormMapping`, processors | Planned, Phase 6 |
@@ -86,15 +86,41 @@ views / serializers / management commands
 Apps may call each other's services and selectors. They should not reach into another app's models to
 write data.
 
+### Write path and validation
+
+Every write goes through a service, for example `participants.services.register_household` or
+`participants.services.enrol_participant`. A service validates its input, calls the model's `full_clean()`,
+and writes inside `transaction.atomic()`, so a failure leaves nothing half-written. The Django admin runs the
+same model `clean()` on every save. For example, enrolment creates the `Participant`, its `ConsentRecord`
+and its optional `ParticipantIdentity` together, or not at all.
+
+Invariants are enforced at two levels:
+
+- **Single-row rules** (formats, allowed values, uniqueness, date order) are database constraints
+  (`CheckConstraint`, `UniqueConstraint`), so they hold even for writes that bypass the application.
+- **Cross-row rules** (an area is one level below its parent; a household sits in a lowest-level area of its
+  own programme; household and cohort share a programme; a Field Mentor's areas belong to the programme) are
+  checked in model `clean()` and in services. See
+  [ADR 0008](adr/0008-cross-row-invariants-in-application-code.md). Code must never write these models with
+  `bulk_create()`, `QuerySet.update()` or raw SQL.
+
+Human-readable codes (`KEN-2026-000123`) come from `core.services.next_code`, which locks a
+`CodeSequence` row per programme, record type and year. See [ADR 0009](adr/0009-human-readable-codes.md).
+
+Every model change is recorded by `django-auditlog`, with the signed-in user as the actor. The only exception
+is the `CodeSequence` counter (ADR 0009); `User` entries leave out the password hash. Participant names,
+national IDs and phone numbers are recorded as `[redacted]` (`apps/core/audit.py`): the log shows who changed
+which field and when, but never the value, so anonymisation leaves no copy behind.
+
 ## Request flow
 
-### Web request (admin in Phase 1; dashboard from Phase 7)
+### Web request (admin now; dashboard from Phase 7)
 
 1. The browser sends an HTTPS request. In production, Cloud Run terminates TLS and forwards the request
    with `X-Forwarded-Proto: https`; Django trusts this header (`SECURE_PROXY_SSL_HEADER`).
 2. `gunicorn` passes the request to Django (WSGI, `config.wsgi`).
 3. Middleware runs: security (HTTPS redirect, HSTS), whitenoise (static files), sessions, CSRF,
-   authentication.
+   authentication, and the audit log middleware (records the signed-in user as the actor of any change).
 4. The URL router (`config/urls.py`) selects the view.
 5. The view checks permissions, calls a selector or service, and renders a template.
 6. Logs go to stdout (JSON in production). Logs carry IDs and codes, never personal data.

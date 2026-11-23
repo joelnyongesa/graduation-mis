@@ -1,0 +1,12 @@
+{
+  "_uuid": "8f0c6a5e-3c1b-4a8e-9d3f-1a2b3c4d5e02",
+  "meta/instanceID": "uuid:8f0c6a5e-3c1b-4a8e-9d3f-1a2b3c4d5e02",
+  "_submitted_by": "mentor@example.org",
+  "visit/business_code": "REPLACED-IN-TEST",
+  "visit/date": "2026-04-10",
+  "checklist/business_operating": "yes",
+  "checklist/records_up_to_date": "no",
+  "checklist/stock_available": "yes",
+  "checklist/saved_since_last_visit": "yes",
+  "visit/notes": "Stock looked good."
+}

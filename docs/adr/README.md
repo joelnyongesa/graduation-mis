@@ -39,3 +39,4 @@ Each ADR has these sections, in this order:
 | [0011](0011-small-number-suppression.md) | Small-number suppression for Government Viewers | Accepted |
 | [0012](0012-graduation-engine-and-record.md) | Graduation engine and graduation record | Accepted |
 | [0013](0013-api-v1.md) | API v1: read-only, one programme per request, no names | Accepted |
+| [0014](0014-kobo-ingestion.md) | Kobo/ODK ingestion: store first, process once, explain every rejection | Accepted |

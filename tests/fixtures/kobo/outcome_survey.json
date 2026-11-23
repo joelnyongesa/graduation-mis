@@ -1,0 +1,13 @@
+{
+  "_uuid": "8f0c6a5e-3c1b-4a8e-9d3f-1a2b3c4d5e03",
+  "meta/instanceID": "uuid:8f0c6a5e-3c1b-4a8e-9d3f-1a2b3c4d5e03",
+  "_submitted_by": "enumerator@example.org",
+  "survey/household_code": "REPLACED-IN-TEST",
+  "survey/round": "midline",
+  "survey/date": "2026-06-15",
+  "survey/monthly_income": "4200.50",
+  "survey/monthly_savings": "600",
+  "survey/asset_value": "18000",
+  "survey/food_secure": "yes",
+  "survey/children_in_school": ""
+}

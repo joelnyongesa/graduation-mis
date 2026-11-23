@@ -6,7 +6,9 @@ from auditlog.registry import auditlog
 from django.apps import apps
 
 # Models from our own apps that are deliberately not audit-logged, with the reason.
-NOT_AUDITED: dict[str, str] = {}
+NOT_AUDITED: dict[str, str] = {
+    "core.CodeSequence": "a counter; each increment is implied by the audited record (ADR 0009)",
+}
 
 
 def our_models():

@@ -384,8 +384,53 @@ class ProgrammeMembership(BaseModel):
         return f"{self.user} — {self.get_role_display()} — {self.programme.code}"
 
 
-# Audit every change (SPEC.md §6). The password hash and login time are left out: the hash
-# must not be copied into the log, and last_login changes on every sign-in.
+class CodeEntity(models.TextChoices):
+    """Record types that get a human-readable code from CodeSequence (ADR 0009)."""
+
+    HOUSEHOLD = "household", _("Household")
+    PARTICIPANT = "participant", _("Participant")
+
+
+class CodeSequence(BaseModel):
+    """The last number used for one record type, in one programme, in one year (ADR 0009).
+
+    Incremented only by `core.services.next_code`, under a row lock.
+    """
+
+    programme = models.ForeignKey(
+        Programme,
+        on_delete=models.PROTECT,
+        related_name="code_sequences",
+        verbose_name=_("programme"),
+    )
+    entity = models.CharField(_("record type"), max_length=30, choices=CodeEntity.choices)
+    year = models.PositiveSmallIntegerField(_("year"))
+    last_value = models.PositiveIntegerField(_("last number used"), default=0)
+
+    class Meta:
+        verbose_name = _("code sequence")
+        verbose_name_plural = _("code sequences")
+        constraints = [
+            models.UniqueConstraint(
+                fields=["programme", "entity", "year"], name="core_codesequence_unique"
+            ),
+            models.CheckConstraint(
+                condition=Q(entity__in=CodeEntity.values), name="core_codesequence_entity_valid"
+            ),
+            models.CheckConstraint(
+                condition=Q(last_value__lte=999_999), name="core_codesequence_six_digits"
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.programme.code_prefix} {self.entity} {self.year}: {self.last_value}"
+
+
+# Audit every change (SPEC.md §6).
+# - User: the password hash and login time are left out: the hash must not be copied into the
+#   log, and last_login changes on every sign-in.
+# - CodeSequence is not audited: it is a counter, and each increment is already implied by the
+#   audited record that received the code (ADR 0009).
 auditlog.register(User, exclude_fields=["password", "last_login"])
 auditlog.register(Programme)
 auditlog.register(AdminArea)

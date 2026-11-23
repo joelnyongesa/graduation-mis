@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% load i18n dashboard %}
+{% block title %}{{ group.code }} · {{ programme.name }}{% endblock %}
+{% block content %}
+<p><a href="{% url 'dashboard:savings-groups' programme.code %}">← {% translate "Savings groups" %}</a></p>
+<h1>{{ group.name }} <small>{{ group.code }}</small></h1>
+<dl>
+  <dt>{% translate "Area" %}</dt><dd>{{ group.area.name }}</dd>
+  <dt>{% translate "Formed" %}</dt><dd>{{ group.formed_on|date:"j M Y" }}</dd>
+</dl>
+<section class="figures" aria-label="{% translate 'Totals' %}">
+  {% for label, total in totals %}
+  <article><span class="value">{{ total|default_if_none:0|money:programme.currency }}</span><span class="caption">{{ label }}</span></article>
+  {% endfor %}
+</section>
+<h2>{% translate "Members" %}</h2>
+<div class="table-wrap">
+<table>
+  <thead><tr><th scope="col">{% translate "Code" %}</th><th scope="col">{% translate "Name" %}</th><th scope="col">{% translate "Joined" %}</th><th scope="col">{% translate "Left" %}</th></tr></thead>
+  <tbody>
+  {% for m in members %}
+    <tr><th scope="row">{{ m.participant.code }}</th><td>{{ m.participant.first_name }} {{ m.participant.last_name }}</td><td>{{ m.joined_on|date:"j M Y" }}</td><td>{{ m.left_on|date:"j M Y"|default:"—" }}</td></tr>
+  {% empty %}<tr><td colspan="4">{% translate "No members yet." %}</td></tr>{% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

@@ -1,0 +1,40 @@
+/* Small additions to Pico CSS. Colours come from Pico's variables, so light and dark both work. */
+
+.skip { position: absolute; left: -9999px; }
+.skip:focus { left: 1rem; top: 1rem; z-index: 10; padding: .5rem 1rem; background: var(--pico-background-color); }
+
+form.inline { display: inline-flex; gap: .5rem; align-items: center; margin: 0; }
+form.inline button, form.inline select { width: auto; margin: 0; padding: .3rem .7rem; }
+footer .theme label { margin: 0; }
+footer { display: flex; flex-wrap: wrap; gap: 1rem; justify-content: space-between; align-items: center; }
+
+nav { flex-wrap: wrap; }
+.nav-links { flex-wrap: wrap; }
+.programme-name { color: var(--pico-muted-color); }
+
+.figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 1rem; margin-bottom: 2rem; }
+.figures article { margin: 0; padding: 1rem; }
+.figures .value { font-size: 1.6rem; font-weight: 700; display: block; }
+.figures .caption { color: var(--pico-muted-color); font-size: .9rem; }
+
+.filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: .75rem; align-items: end; }
+.filters button { margin-bottom: var(--pico-spacing); }
+
+.table-wrap { overflow-x: auto; }
+.badge { display: inline-block; padding: .05rem .5rem; border-radius: 1rem; font-size: .8rem; border: 1px solid var(--pico-muted-border-color); }
+.badge.pass, .badge.processed, .badge.active, .badge.graduated { border-color: var(--pico-ins-color); color: var(--pico-ins-color); }
+.badge.fail, .badge.missing, .badge.rejected, .badge.closed, .badge.exited { border-color: var(--pico-del-color); color: var(--pico-del-color); }
+
+.chart { position: relative; min-height: 14rem; }
+.masked { font-family: var(--pico-font-family-monospace); }
+.notice { padding: .5rem 1rem; border-left: 4px solid var(--pico-primary); }
+.pagination { display: flex; gap: 1rem; align-items: center; }
+.demo { display: flex; flex-wrap: wrap; gap: .5rem; }
+.demo form { margin: 0; }
+.htmx-request { opacity: .6; transition: opacity .2s; }
+
+@media (max-width: 576px) {
+  .figures .value { font-size: 1.3rem; }
+  table { font-size: .9rem; }
+}
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

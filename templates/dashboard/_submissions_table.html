@@ -1,0 +1,28 @@
+{% load i18n %}
+<div class="table-wrap">
+<table>
+  <thead><tr>
+    <th scope="col">{% translate "Received" %}</th><th scope="col">{% translate "Form" %}</th>
+    <th scope="col">{% translate "Status" %}</th><th scope="col">{% translate "Problems" %}</th>
+    <th scope="col"><span class="visually-hidden">{% translate "Action" %}</span></th>
+  </tr></thead>
+  <tbody>
+    {% for s in page %}
+    <tr>
+      <th scope="row">{{ s.created_at|date:"j M Y H:i" }}</th>
+      <td>{{ s.form_slug }}</td>
+      <td><span class="badge {{ s.status }}">{{ s.get_status_display }}</span></td>
+      <td>{% for field, problems in s.error_detail.items %}<strong>{{ field }}</strong>: {{ problems|join:" " }}{% if not forloop.last %}<br>{% endif %}{% empty %}—{% endfor %}</td>
+      <td>{% if s.status != "processed" %}
+        <form method="post" class="inline">{% csrf_token %}
+          <input type="hidden" name="submission" value="{{ s.pk }}">
+          <button type="submit" class="outline">{% translate "Reprocess" %}</button>
+        </form>{% endif %}</td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="5">{% translate "No submissions." %}</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+{% include "dashboard/_pagination.html" %}

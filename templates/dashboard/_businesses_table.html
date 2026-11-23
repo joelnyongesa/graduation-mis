@@ -1,0 +1,25 @@
+{% load i18n %}
+<p><small>{% blocktranslate count n=page.paginator.count %}{{ n }} business{% plural %}{{ n }} businesses{% endblocktranslate %}</small></p>
+<div class="table-wrap">
+<table>
+  <thead><tr>
+    <th scope="col">{% translate "Code" %}</th><th scope="col">{% translate "Name" %}</th>
+    <th scope="col">{% translate "Type" %}</th><th scope="col">{% translate "Status" %}</th>
+    <th scope="col">{% translate "Owners" %}</th><th scope="col">{% translate "Started" %}</th>
+  </tr></thead>
+  <tbody>
+    {% for b in page %}
+    <tr>
+      <th scope="row"><a href="{% url 'dashboard:business' programme.code b.pk %}">{{ b.code }}</a></th>
+      <td>{{ b.name }}</td><td>{{ b.get_type_display }}</td>
+      <td><span class="badge {{ b.status }}">{{ b.get_status_display }}</span></td>
+      <td>{% for o in b.owners.all %}{{ o.first_name }} {{ o.last_name }}{% if not forloop.last %}, {% endif %}{% endfor %}</td>
+      <td>{{ b.start_date|date:"j M Y" }}</td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="6">{% translate "No businesses match." %}</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+{% include "dashboard/_pagination.html" %}

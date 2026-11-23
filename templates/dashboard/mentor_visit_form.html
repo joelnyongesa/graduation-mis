@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Record a mentor visit" %} · {{ programme.name }}{% endblock %}
+{% block content %}
+<p><a href="{% url 'dashboard:business' programme.code business.pk %}">← {{ business.name }}</a></p>
+<h1>{% translate "Record a mentor visit" %}</h1>
+<p>{{ business.name }} ({{ business.code }})</p>
+<form method="post" novalidate>
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div role="alert" class="notice">{% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+  {{ form.visited_on.label_tag }}
+  {{ form.visited_on }}
+  {% for e in form.visited_on.errors %}<small role="alert">{{ e }}</small>{% endfor %}
+  <fieldset>
+    <legend>{% translate "Checklist" %}</legend>
+    {% for field in form %}{% if field.name|slice:":6" == "check_" %}
+    <label for="{{ field.id_for_label }}">{{ field }} {{ field.label }}</label>
+    {% endif %}{% endfor %}
+  </fieldset>
+  {{ form.notes.label_tag }}
+  {{ form.notes }}
+  <small>{{ form.notes.help_text }}</small>
+  <button type="submit">{% translate "Save visit" %}</button>
+</form>
+{% endblock %}

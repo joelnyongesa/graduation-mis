@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% load i18n static dashboard %}
+{% block title %}{% translate "Overview" %} · {{ programme.name }}{% endblock %}
+{% block content %}
+<h1>{% translate "Overview" %}</h1>
+{% if overview.aggregate_only %}
+<p class="notice">{% translate "Aggregates only. Groups of fewer than 5 participants are shown as “<5” so that no one can be identified." %}</p>
+{% elif role == "field_mentor" %}
+<p class="notice">{% translate "Figures cover your assigned areas only." %}</p>
+{% endif %}
+
+<section class="figures" aria-label="{% translate 'Key figures' %}">
+  <article><span class="value">{{ overview.participants|figure }}</span><span class="caption">{% translate "Participants enrolled" %}</span></article>
+  <article><span class="value">{{ overview.active_businesses|figure }}</span><span class="caption">{% translate "Active businesses" %}</span></article>
+  <article><span class="value">{{ overview.savings_total|money:programme.currency }}</span><span class="caption">{% translate "Savings in groups" %}</span></article>
+  <article><span class="value">{{ overview.disbursed_total|money:programme.currency }}</span><span class="caption">{% translate "Seed capital disbursed" %}</span></article>
+</section>
+
+<section aria-labelledby="graduation-heading">
+  <h2 id="graduation-heading">{% translate "Graduation rate per cohort" %}</h2>
+  <div class="chart"><canvas data-chart-url="{% url 'dashboard:chart-graduation' programme.code %}" data-chart-type="bar" data-chart-label="{% translate 'Graduated (%)' %}" aria-hidden="true"></canvas></div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th scope="col">{% translate "Cohort" %}</th><th scope="col">{% translate "Participants" %}</th><th scope="col">{% translate "Graduated" %}</th><th scope="col">{% translate "Rate" %}</th></tr></thead>
+      <tbody>
+        {% for row in overview.cohorts %}
+        <tr><th scope="row">{{ row.cohort }}</th><td>{{ row.participants|figure }}</td><td>{{ row.graduated|figure }}</td><td>{{ row.rate|percent }}</td></tr>
+        {% empty %}
+        <tr><td colspan="4">{% translate "No participants yet." %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="status-heading">
+  <h2 id="status-heading">{% translate "Participants by status" %}</h2>
+  <div class="chart"><canvas data-chart-url="{% url 'dashboard:chart-status' programme.code %}" data-chart-type="doughnut" data-chart-label="{% translate 'Participants' %}" aria-label="{% translate 'Participants by status' %}" role="img"></canvas></div>
+</section>
+
+{% if links.export_csv or links.export_aggregates %}
+<section aria-labelledby="export-heading">
+  <h2 id="export-heading">{% translate "Downloads" %}</h2>
+  <ul>
+    {% if links.export_csv %}<li><a href="{% url 'dashboard:export-households' programme.code %}">{% translate "Households (CSV, codes only)" %}</a></li>{% endif %}
+    {% if links.export_aggregates %}<li><a href="{% url 'dashboard:export-aggregates' programme.code %}">{% translate "Participants per area (CSV)" %}</a></li>{% endif %}
+  </ul>
+</section>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+<script src="{% static 'vendor/chart.umd.min.js' %}" defer></script>
+<script src="{% static 'js/charts.js' %}" defer></script>
+{% endblock %}

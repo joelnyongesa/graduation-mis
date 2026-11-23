@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block content %}
+<h1>{% translate "Choose a programme" %}</h1>
+{% if programmes %}
+<ul>
+  {% for p in programmes %}
+  <li><a href="{% url 'dashboard:overview' p.code %}">{{ p.name }}</a> <small>({{ p.code }})</small></li>
+  {% endfor %}
+</ul>
+{% else %}
+<p>{% translate "Your account has no programme yet. Ask a Programme Admin to give you access." %}</p>
+{% endif %}
+{% endblock %}

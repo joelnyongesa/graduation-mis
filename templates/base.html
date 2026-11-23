@@ -1,0 +1,61 @@
+{% load static i18n %}<!doctype html>
+<html lang="en"{% if theme != "auto" %} data-theme="{{ theme }}"{% endif %}>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>{% block title %}{% translate "Graduation MIS" %}{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'vendor/pico.min.css' %}">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  <script src="{% static 'vendor/htmx.min.js' %}" defer></script>
+</head>
+<body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+  <a class="skip" href="#main">{% translate "Skip to content" %}</a>
+  <header class="container">
+    <nav aria-label="{% translate 'Main' %}">
+      <ul>
+        <li><a href="{% url 'dashboard:home' %}" class="brand"><strong>{% translate "Graduation MIS" %}</strong></a></li>
+        {% if programme %}<li><span class="programme-name">{{ programme.name }}</span></li>{% endif %}
+      </ul>
+      {% if user.is_authenticated %}
+      <ul class="nav-links">
+        {% if programme %}
+        <li><a href="{% url 'dashboard:overview' programme.code %}">{% translate "Overview" %}</a></li>
+        {% if links.records %}
+        <li><a href="{% url 'dashboard:households' programme.code %}">{% translate "Households" %}</a></li>
+        <li><a href="{% url 'dashboard:businesses' programme.code %}">{% translate "Businesses" %}</a></li>
+        <li><a href="{% url 'dashboard:savings-groups' programme.code %}">{% translate "Savings groups" %}</a></li>
+        {% endif %}
+        {% if links.support %}
+        <li><a href="{% url 'dashboard:submissions' programme.code %}">{% translate "Submissions" %}</a></li>
+        {% endif %}
+        {% endif %}
+        <li>
+          <form method="post" action="{% url 'logout' %}" class="inline">{% csrf_token %}
+            <button type="submit" class="outline secondary">{% translate "Sign out" %}</button>
+          </form>
+        </li>
+      </ul>
+      {% endif %}
+    </nav>
+  </header>
+  <main id="main" class="container">
+    {% if messages %}{% for message in messages %}<p role="status" class="notice">{{ message }}</p>{% endfor %}{% endif %}
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="container">
+    <small>{% translate "Independent portfolio project. Synthetic data only." %}</small>
+    <form method="post" action="{% url 'dashboard:theme' %}" class="inline theme">{% csrf_token %}
+      <input type="hidden" name="next" value="{{ request.get_full_path }}">
+      <label for="theme-select">{% translate "Theme" %}</label>
+      <select id="theme-select" name="theme">
+        <option value="auto"{% if theme == "auto" %} selected{% endif %}>{% translate "Automatic" %}</option>
+        <option value="light"{% if theme == "light" %} selected{% endif %}>{% translate "Light" %}</option>
+        <option value="dark"{% if theme == "dark" %} selected{% endif %}>{% translate "Dark" %}</option>
+      </select>
+      <button type="submit" class="outline secondary">{% translate "Apply" %}</button>
+    </form>
+  </footer>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

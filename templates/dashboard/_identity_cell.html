@@ -1,0 +1,8 @@
+{% load i18n %}<span class="masked">{{ masked|default:"—" }}</span>
+{% if links.reveal and masked %}
+<form method="post" action="{% url 'dashboard:reveal' programme.code p.pk field %}" class="inline"
+      hx-post="{% url 'dashboard:reveal' programme.code p.pk field %}" hx-target="closest td" hx-swap="innerHTML">
+  {% csrf_token %}
+  <button type="submit" class="outline secondary" title="{% translate 'Show the full value. This is recorded in the audit log.' %}">{% translate "Reveal" %}</button>
+</form>
+{% endif %}

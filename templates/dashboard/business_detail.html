@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% load i18n dashboard %}
+{% block title %}{{ business.code }} · {{ programme.name }}{% endblock %}
+{% block content %}
+<p><a href="{% url 'dashboard:businesses' programme.code %}">← {% translate "Businesses" %}</a></p>
+<h1>{{ business.name }} <small>{{ business.code }}</small></h1>
+<dl>
+  <dt>{% translate "Type" %}</dt><dd>{{ business.get_type_display }}</dd>
+  <dt>{% translate "Status" %}</dt><dd><span class="badge {{ business.status }}">{{ business.get_status_display }}</span></dd>
+  <dt>{% translate "Started" %}</dt><dd>{{ business.start_date|date:"j M Y" }}</dd>
+  <dt>{% translate "Owners" %}</dt><dd>{% for o in business.owners.all %}{{ o.first_name }} {{ o.last_name }} ({{ o.code }}){% if not forloop.last %}, {% endif %}{% endfor %}</dd>
+</dl>
+{% if links.visit %}<p><a role="button" href="{% url 'dashboard:record-visit' programme.code business.pk %}">{% translate "Record a mentor visit" %}</a></p>{% endif %}
+
+<h2>{% translate "Seed capital" %}</h2>
+<div class="table-wrap">
+<table>
+  <thead><tr><th scope="col">{% translate "Tranche" %}</th><th scope="col">{% translate "Amount" %}</th><th scope="col">{% translate "Disbursed on" %}</th></tr></thead>
+  <tbody>
+  {% for d in disbursements %}
+    <tr><th scope="row">{{ d.tranche_number }}</th><td>{{ d.amount|money:programme.currency }}</td><td>{{ d.disbursed_on|date:"j M Y" }}</td></tr>
+  {% empty %}<tr><td colspan="3">{% translate "No disbursements yet." %}</td></tr>{% endfor %}
+  </tbody>
+</table>
+</div>
+
+<h2>{% translate "Mentor visits" %}</h2>
+<div class="table-wrap">
+<table>
+  <thead><tr><th scope="col">{% translate "Date" %}</th><th scope="col">{% translate "Mentor" %}</th><th scope="col">{% translate "Checklist" %}</th><th scope="col">{% translate "Notes" %}</th></tr></thead>
+  <tbody>
+  {% for v in visits %}
+    <tr>
+      <th scope="row">{{ v.visited_on|date:"j M Y" }}</th>
+      <td>{{ v.mentor.full_name|default:v.mentor.email }}</td>
+      <td>{% for item, done in v.checklist.items %}<span class="badge {% if done %}pass{% else %}fail{% endif %}">{{ item|label }}</span> {% endfor %}</td>
+      <td>{{ v.notes|default:"—" }}</td>
+    </tr>
+  {% empty %}<tr><td colspan="4">{% translate "No visits yet." %}</td></tr>{% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

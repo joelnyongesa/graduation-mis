@@ -1,0 +1,22 @@
+{% load i18n dashboard %}
+<div class="table-wrap">
+<table>
+  <thead><tr>
+    <th scope="col">{% translate "Code" %}</th><th scope="col">{% translate "Name" %}</th>
+    <th scope="col">{% translate "Area" %}</th><th scope="col">{% translate "Members" %}</th>
+    <th scope="col">{% translate "Savings" %}</th><th scope="col">{% translate "Formed" %}</th>
+  </tr></thead>
+  <tbody>
+    {% for g in page %}
+    <tr>
+      <th scope="row"><a href="{% url 'dashboard:savings-group' programme.code g.pk %}">{{ g.code }}</a></th>
+      <td>{{ g.name }}</td><td>{{ g.area.name }}</td><td>{{ g.member_count }}</td>
+      <td>{{ g.savings|default_if_none:0|money:programme.currency }}</td><td>{{ g.formed_on|date:"j M Y" }}</td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="6">{% translate "No savings groups yet." %}</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+{% include "dashboard/_pagination.html" %}

@@ -37,12 +37,14 @@ INSTALLED_APPS = [
     "rest_framework_api_key",
     "django_filters",
     "drf_spectacular",
+    "django_htmx",
     "apps.core",
     "apps.participants",
     "apps.livelihoods",
     "apps.monitoring",
     "apps.integrations.kobo",
     "apps.api",
+    "apps.dashboard",
 ]
 
 MIDDLEWARE = [
@@ -55,6 +57,10 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     # Records the signed-in user as the actor on audit log entries.
     "auditlog.middleware.AuditlogMiddleware",
+    # Sets request.htmx for views that answer HTMX requests with a partial page.
+    "django_htmx.middleware.HtmxMiddleware",
+    # Every request starts in UTC; dashboard views switch to the programme's timezone.
+    "apps.dashboard.middleware.reset_timezone",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
@@ -72,6 +78,7 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "apps.dashboard.context_processors.ui",
             ],
         },
     },
@@ -79,9 +86,10 @@ TEMPLATES = [
 
 AUTH_USER_MODEL = "core.User"
 
-# Until the dashboard exists (Phase 7), sign-in happens in the Django admin.
-LOGIN_URL = "admin:login"
-LOGIN_REDIRECT_URL = "/admin/"
+# Sign-in for the dashboard (Phase 7). The Django admin keeps its own login, for superusers.
+LOGIN_URL = "login"
+LOGIN_REDIRECT_URL = "dashboard:home"
+LOGOUT_REDIRECT_URL = "login"
 
 # Demo mode (ADR 0007). When True, `seed_demo` gives the demo accounts DEMO_USER_PASSWORD so
 # they can sign in. Never enable on a real deployment.

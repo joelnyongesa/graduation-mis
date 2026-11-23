@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Businesses" %} · {{ programme.name }}{% endblock %}
+{% block content %}
+<h1>{% translate "Businesses" %}</h1>
+<form method="get" class="filters" hx-get="{% url 'dashboard:businesses' programme.code %}" hx-target="#results" hx-push-url="true" hx-trigger="change, keyup changed delay:400ms from:input[name=q], submit">
+  <div>{{ form.q.label_tag }}{{ form.q }}</div>
+  <div>{{ form.status.label_tag }}{{ form.status }}</div>
+  <button type="submit">{% translate "Filter" %}</button>
+</form>
+<div id="results">{% include "dashboard/_businesses_table.html" %}</div>
+{% endblock %}

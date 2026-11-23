@@ -10,8 +10,9 @@ configuration.
 > **Disclaimer.** This is an independent portfolio project. It is not affiliated with, endorsed by or branded
 > as any real organisation. It uses **synthetic (fake) data only**. Do not load real personal data into it.
 
-**Status:** Phase 1 — Foundation. Only the `core` app exists so far (custom user, base models, admin,
-health check). Later phases add the domain, API, integrations and dashboard. See [CHANGELOG.md](CHANGELOG.md).
+**Status:** Phase 5 — API v1. Programmes, geography, participants and consent, permissions, livelihoods,
+monitoring with the graduation engine, and a read-only REST API exist. Kobo ingestion, the dashboard and the
+export come in later phases. See [CHANGELOG.md](CHANGELOG.md).
 
 ---
 
@@ -123,7 +124,11 @@ Run `make help` to list every target. Targets: `help`, `up`, `down`, `logs`, `db
 graduation-mis/
 ├── config/              # settings (base, local, test, production), urls, wsgi, asgi
 ├── apps/
-│   └── core/            # User, TimeStampedModel, BaseModel, health check (Phase 1)
+│   ├── core/            # programmes, areas, users, roles, permissions, health check
+│   ├── participants/    # households, participants, identity, consent, cohorts
+│   ├── livelihoods/     # businesses, disbursements, savings groups
+│   ├── monitoring/      # mentor visits, surveys, graduation criteria and engine
+│   └── api/             # read-only REST API v1, API keys
 ├── templates/
 ├── static/vendor/       # vendored front-end assets (no CDNs)
 ├── docs/                # architecture, configuration, ADRs (more in later phases)
@@ -136,8 +141,22 @@ graduation-mis/
 └── .env.example
 ```
 
-Planned apps (`participants`, `livelihoods`, `monitoring`, `integrations`, `api`, `dashboard`) are added in
-their phases. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+Planned apps (`integrations`, `dashboard`) are added in their phases. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+---
+
+## API
+
+A read-only REST API lives at `/api/v1/` (ADR 0013). Machine clients use a key bound to one programme:
+
+```sh
+docker compose exec app python manage.py create_api_key --programme KEN-GRAD --name "my client"
+curl -H "Authorization: Api-Key <key>" http://localhost:8000/api/v1/households/
+```
+
+Signed-in Programme Admins and M&E Officers can browse it with `?programme=KEN-GRAD`. The OpenAPI schema is
+at `/api/v1/schema/` and Swagger UI at `/api/v1/docs/`. Participant names and identity fields are never
+returned.
 
 ---
 

@@ -7,6 +7,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-11-23
+
+Phase 5 — API v1.
+
+### Added
+
+- Read-only REST API at `/api/v1/` for programmes, areas, cohorts, households, participants,
+  businesses, savings groups, disbursements, mentor visits, surveys and graduation results (ADR 0013).
+- API keys bound to one programme (`Authorization: Api-Key <key>`), stored as hashes, created in the
+  admin or with `manage.py create_api_key`, revocable and expirable; creation is audit-logged.
+- Signed-in Programme Admins and M&E Officers can read the API with `?programme=<code>`; Field Mentors,
+  Government Viewers and users without a membership are refused.
+- `updated_since` filter on every resource, plus `area` (with everything below it), `cohort`, `status`,
+  `round`, `business` and `household` filters where they apply. Page-number pagination, 50 per page,
+  at most 200.
+- One error format, `{"error": {"code", "message", "details"}}`, for every API error.
+- Per-key rate limit from `API_THROTTLE_RATE` (default `120/min`).
+- OpenAPI schema at `/api/v1/schema/` and Swagger UI at `/api/v1/docs/` (vendored, no CDN;
+  authenticated-only in production).
+- Endpoint tests for each §7 ❌ that applies to the API.
+
+### Security
+
+- The API never returns participant names, national IDs, phone numbers, household eligibility
+  answers or mentor-visit notes.
+- DRF's default permission denies everything; each view declares its own.
+
+### Dependencies
+
+- `djangorestframework`, `drf-spectacular`, `django-filter`, `djangorestframework-api-key`
+  (all listed in SPEC.md §4); dev: `djangorestframework-stubs`.
+
 ## [0.4.0] - 2026-11-23
 
 Phase 4 — Livelihoods and monitoring.

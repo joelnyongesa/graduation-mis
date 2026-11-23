@@ -46,9 +46,9 @@ flowchart LR
     Export -->|writes Parquet| Lake
 ```
 
-In Phase 4 the Django admin, `/healthz`, PostgreSQL, the `seed_demo` command, the permission layer and the
-livelihoods and monitoring domain with the graduation engine exist (no views yet). The API (Phase 5),
-Kobo ingestion (Phase 6), dashboard (Phase 7) and export (Phase 8) are planned.
+In Phase 5 the Django admin, `/healthz`, PostgreSQL, the `seed_demo` command, the permission layer, the
+livelihoods and monitoring domain with the graduation engine, and the read-only REST API (`/api/v1/`, ADR 0013)
+exist. Kobo ingestion (Phase 6), dashboard (Phase 7) and export (Phase 8) are planned.
 
 ## Modular monolith
 
@@ -63,7 +63,7 @@ boundaries. See [ADR 0001](adr/0001-modular-monolith.md).
 | `monitoring` | `OutcomeSurvey`, `GraduationCriterion` (configuration, edited in the admin), `MentorVisit` (fixed checklist), `GraduationRecord`; services `record_outcome_survey`, `record_mentor_visit`; graduation engine in `graduation.py` (`evaluate_household`, `graduate_household`; see [GRADUATION.md](GRADUATION.md) and [ADR 0012](adr/0012-graduation-engine-and-record.md)); scoped selectors (`mentor_visits_for_user`, `outcome_surveys_for_user`, `graduation_result_for_user`) | **Exists (Phase 4)** |
 | `integrations/kobo` | Webhook, `RawSubmission`, `FormMapping`, processors | Planned, Phase 6 |
 | `integrations/export` | Lakehouse export, data contracts | Planned, Phase 8 |
-| `api` | v1 routers, serializers, viewsets (thin) | Planned, Phase 5 |
+| `api` | v1 routers, serializers, viewsets (thin), API keys, access, errors, throttling | Phase 5 (ADR 0013) |
 | `dashboard` | Server-rendered HTMX views and templates | Planned, Phase 7 |
 
 ### Layering rule
@@ -160,9 +160,9 @@ flowchart TD
      Viewer sees, for example `participants.selectors.participant_counts_for_user`. Other roles get exact
      counts within their scope.
 
-Templates and serializers never decide access. **No views exist yet:** the API viewsets (Phase 5) and
-dashboard views (Phase 7) will call `require()` and the selectors. Until then, the Django admin is the only
-interface, and it is for superusers.
+Templates and serializers never decide access. The API (Phase 5) checks access in `apps/api/access.py`
+(`READ_API`, programme-wide roles only, or a programme-bound API key) before its selectors run (ADR 0013).
+Dashboard views (Phase 7) will call `require()` and the `*_for_user` selectors.
 
 ## Request flow
 
@@ -186,6 +186,21 @@ interface, and it is for superusers.
    `503 {"status": "error", "db": "error", "version": "<GIT_SHA>"}` if the database is unreachable.
 5. `version` is the `GIT_SHA` environment variable, set at image build time (`--build-arg GIT_SHA=…`).
    It is `dev` when not set.
+
+### API request (`GET /api/v1/<resource>/`)
+
+1. **Authentication:** `ApiKeyAuthentication` checks an `Authorization: Api-Key <key>` header against the
+   stored hash; without that header, session authentication is tried. A bad key is a 401.
+2. **Access** (`CanReadApi`): a key reads its own programme; a signed-in user names one with
+   `?programme=<code>` and needs `READ_API` there with a programme-wide role. Otherwise 401/403.
+3. **Throttle:** `API_THROTTLE_RATE` per key or user (429 when exceeded).
+4. **Read:** the viewset passes the programme to its selector in `apps/api/selectors.py`, applies
+   `django-filter` filters (`updated_since`, `area`, `cohort`, `status`, …) and paginates (50, max 200).
+5. **Serialize:** explicit field lists; never names, national ID, phone, eligibility answers or visit notes.
+6. **Errors** from any step use `{"error": {"code", "message", "details"}}`.
+
+The OpenAPI schema is at `/api/v1/schema/` and Swagger UI at `/api/v1/docs/` (sign-in required in
+production). See [ADR 0013](adr/0013-api-v1.md).
 
 ## Data flows
 

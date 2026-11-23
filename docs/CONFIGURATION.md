@@ -46,7 +46,7 @@ On Windows PowerShell: `$env:DJANGO_SETTINGS_MODULE = "config.settings.productio
 | `LOG_LEVEL` | No | `INFO` | Logging | Phase 1 | Log level: `DEBUG`, `INFO`, `WARNING`, `ERROR`. |
 | `GIT_SHA` | No | `dev` | `/healthz` | Phase 1 | Version shown by the health check. Set at image build with `docker build --build-arg GIT_SHA=<sha> …`. |
 | `POSTGRES_HOST_PORT` | No | `5433` | Docker Compose only | Phase 1 | Host port for the Compose Postgres. Default avoids clashing with a local Postgres on `5432`. |
-| `API_THROTTLE_RATE` | No | `120/min` | API | Phase 5 (not used yet) | Per-API-key rate limit. |
+| `API_THROTTLE_RATE` | No | `120/min` | API | Phase 5 | Rate limit per API key (or per signed-in user), for example `120/min` or `5000/hour`. Counted per server process (ADR 0013). |
 | `EXPORT_URI` | Yes (when exporting) | — | Lakehouse export | Phase 8 (not used yet) | Where Parquet files are written: `file:///app/exports` or `gs://bucket/prefix`. |
 | `EXPORT_PSEUDONYM_SECRET` | Yes (when exporting) | — | Lakehouse export | Phase 8 (not used yet) | HMAC secret for pseudonymous `participant_key`. Keep it stable; changing it changes every key. |
 | `SENTRY_DSN` | No | Empty (disabled) | Error monitoring | Phase 9 (not used yet) | Optional error-reporting endpoint. |

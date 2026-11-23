@@ -18,14 +18,14 @@ law.
 | 1. Synthetic data only | Lawful processing; no real people's data in a demo | `seed_demo` generates fictional people with Faker. Only top-level region names are real places. Test factories use `example.org` emails. | — |
 | 2. Minimisation | Data minimisation (TODO(verify)) | Models hold only the fields listed in SPEC.md §6. Identity data (national ID, phone) is kept in a separate `ParticipantIdentity` table. Adding a personal-data field requires an ADR and an update to this document. Phase 4 adds no personal-data fields (see [Livelihoods, surveys and graduation](#livelihoods-surveys-and-graduation)). | — |
 | 3. No PII in logs | Confidentiality, security of processing (TODO(verify)) | Services log codes and UUIDs only, never names, national IDs or phone numbers; tests check the enrolment log and the graduation log. | Phase 8: a logging filter that redacts known PII keys, with a test. |
-| 4. No PII in URLs | Confidentiality | Admin URLs use UUIDs. | Phase 5 and 7: API and dashboard URLs use UUIDs or codes only. |
+| 4. No PII in URLs | Confidentiality | Admin and API URLs use UUIDs; API filters take UUIDs, codes and dates only. | Phase 7: dashboard URLs use UUIDs or codes only. |
 | 5. Exports exclude identity fields | Pseudonymisation, minimisation (TODO(verify)) | — | Phase 8: the lakehouse export uses a pseudonymous `participant_key` (HMAC-SHA256) and never exports names, national IDs or phone numbers. |
 | 6. Audit | Accountability (TODO(verify)) | `django-auditlog` records every change to every model, with the signed-in user as actor. `User` entries leave out the password hash. Participant names, national IDs and phone numbers appear only as `[redacted]`, so the log never holds a copy that anonymisation would miss. The `CodeSequence` counter is not audited (ADR 0009). Revealing a full national ID or phone number is logged as an explicit `access` entry naming the user, the participant and the field, never the value (see [Identity data and access](#identity-data-and-access)). | — |
 | 7. Exit and anonymisation | Storage limitation; right to erasure (TODO(verify)) | `Participant` has `exit_reason` and `anonymised_at`. Database constraints: an exited participant must have an exit reason, and only an exited participant can be anonymised. Deleting a `ParticipantIdentity` never deletes the participant's programme data. | Phase 8: `anonymise_participant` service, management command and admin action. |
 | 8. Consent withdrawal | Consent can be withdrawn (TODO(verify)) | `ConsentRecord.withdrawn_at`, which cannot be earlier than `obtained_at`. | Phase 8: withdrawal triggers the exit flow, then anonymisation. |
 | 9. Secrets | Security of processing | Secrets come only from environment variables (Secret Manager in production). `.env` is git-ignored; `.env.example` holds dummy values. A pre-commit hook blocks obvious secrets. | — |
 | 10. This document | Accountability | This mapping. | Updated in every phase that touches personal data. |
-| Role-limited access (SPEC.md §7) | Confidentiality; access limited to what each role needs (TODO(verify)) | Deny by default: a capability matrix per role, area-subtree scoping for Field Mentors, masking, audited reveal, and small-number suppression for Government Viewers. Superusers get no access to programme data without a membership. See [Role-limited access](#role-limited-access). | Phases 5 and 7: API and dashboard views call this layer, with a view-level test for each ❌ in §7. |
+| Role-limited access (SPEC.md §7) | Confidentiality; access limited to what each role needs (TODO(verify)) | Deny by default: a capability matrix per role, area-subtree scoping for Field Mentors, masking, audited reveal, and small-number suppression for Government Viewers. Superusers get no access to programme data without a membership. See [Role-limited access](#role-limited-access). The read-only API (ADR 0013) admits only Programme Admins, M&E Officers and programme-bound API keys, never returns participant names, national IDs, phone numbers, eligibility answers or mentor-visit notes, and has an endpoint test for each ❌ that applies to it. | Phase 7: dashboard views call this layer, with a view-level test for each remaining ❌ in §7. |
 
 ## Consent
 
@@ -93,10 +93,11 @@ ADR.
 TODO(verify): whether this level of suppression is sufficient under the Act and any official guidance on
 it.
 
-### Limits in Phase 4
+### Limits in Phase 5
 
-The permission layer exists, but no API or dashboard views use it yet. Until Phases 5 and 7, the Django
-admin is the only interface, and it is for superusers.
+The API uses the permission layer (ADR 0013). The dashboard does not exist yet (Phase 7); until then the
+Django admin is the only other interface, and it is for superusers. API keys are stored only as hashes,
+shown once on creation, and their creation and revocation are audit-logged.
 
 ## Livelihoods, surveys and graduation
 

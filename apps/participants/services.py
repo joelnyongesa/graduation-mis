@@ -6,17 +6,20 @@ Log only codes and UUIDs, never names, national IDs or phone numbers (SPEC.md §
 from __future__ import annotations
 
 import logging
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
 from zoneinfo import ZoneInfo
 
-from django.core.exceptions import ValidationError
-from django.db import transaction
+from auditlog.models import LogEntry
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.db import models, transaction
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 from apps.core.models import AdminArea, CodeEntity, FieldErrors, Programme, User
+from apps.core.permissions import Capability, has_capability
 from apps.core.schemas import validate_eligibility_answers
 from apps.core.services import next_code
 
@@ -28,6 +31,7 @@ from .models import (
     ParticipantIdentity,
     ParticipantStatus,
 )
+from .selectors import get_participant_for_user
 
 logger = logging.getLogger(__name__)
 
@@ -179,3 +183,47 @@ def enrol_participant(
         household.code,
     )
     return participant
+
+
+class IdentityField(models.TextChoices):
+    NATIONAL_ID = "national_id", _("National ID")
+    PHONE_NUMBER = "phone_number", _("Phone number")
+
+
+# Explicit readers, so a field name from a request never reaches getattr (SPEC.md §6.4, §20).
+_IDENTITY_READERS: dict[IdentityField, Callable[[ParticipantIdentity], str]] = {
+    IdentityField.NATIONAL_ID: lambda identity: identity.national_id,
+    IdentityField.PHONE_NUMBER: lambda identity: identity.phone_number,
+}
+
+REVEAL_EVENT = "reveal_identity"
+
+
+@transaction.atomic
+def reveal_identity(*, user: User, participant: Participant, field: IdentityField) -> str:
+    """Return one identity value in full, and audit-log who saw which field (never the value).
+
+    Requires REVEAL_IDENTITY in the participant's programme and the participant within the user's
+    scope; otherwise raises PermissionDenied and logs nothing. Raises ValidationError if the
+    participant has no identity record. The audit entry is written before the value is returned,
+    so a value is never shown without its entry.
+    """
+
+    programme = participant.household.programme
+    if not has_capability(user, programme, Capability.REVEAL_IDENTITY):
+        raise PermissionDenied
+    if get_participant_for_user(user, programme, participant.pk) is None:
+        raise PermissionDenied
+    identity = ParticipantIdentity.objects.filter(participant=participant).first()
+    if identity is None:
+        raise ValidationError(_("This participant has no identity record."), code="no_identity")
+    value = _IDENTITY_READERS[IdentityField(field)](identity)
+    LogEntry.objects.log_create(
+        participant,
+        force_log=True,
+        action=LogEntry.Action.ACCESS,
+        actor=user,
+        additional_data={"event": REVEAL_EVENT, "field": IdentityField(field).value},
+    )
+    logger.info("Identity field %s revealed for participant %s", field, participant.code)
+    return value

@@ -1,6 +1,6 @@
 [project]
 name = "graduation-mis"
-version = "0.6.0"
+version = "0.7.0"
 description = "Management Information System for poverty-graduation programmes (portfolio project, synthetic data only)."
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
@@ -10,6 +10,7 @@ dependencies = [
     "django-environ>=0.12",
     # Runtime, not dev: seed_demo runs in the production image for the demo deployment (ADR 0007).
     "django-filter>=24.3",
+    "django-htmx>=1.21",
     "djangorestframework>=3.15",
     "djangorestframework-api-key>=3.0",
     "drf-spectacular>=0.28",

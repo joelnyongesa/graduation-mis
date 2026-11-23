@@ -7,6 +7,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-11-23
+
+Phase 7 — Dashboard.
+
+### Added
+
+- Web dashboard (ADR 0015): sign-in, programme switcher, overview (participants, active businesses,
+  savings, seed capital disbursed, graduation rate per cohort, participants by status), households,
+  businesses and savings groups (list and detail), mentor visit form, and a Kobo submissions support
+  page for Programme Admins with reprocessing.
+- HTMX filters that swap only the results table; every page also works without JavaScript.
+- Charts (Chart.js) fed by small JSON endpoints that reuse the same selectors.
+- Masked national ID and phone with an audited "Reveal" button for Programme Admins and M&E Officers.
+- CSV downloads: households (codes only) for Programme Admins and M&E Officers; participants per area
+  (suppressed) for Government Viewers too.
+- Demo-mode buttons on the login page (ADR 0007); light, dark or automatic theme.
+- A view test for each §7 ❌ that has a dashboard page, and Field Mentor area scoping tests.
+
+### Changed
+
+- `LOGIN_URL` is now the dashboard sign-in (`/accounts/login/`); the admin keeps its own login.
+
+### Dependencies
+
+- `django-htmx` (listed in SPEC.md §4). Vendored: Pico CSS 2.0.6, HTMX 2.0.4, Chart.js 4.4.7.
+
 ## [0.6.0] - 2026-11-23
 
 Phase 6 — Kobo/ODK ingestion.

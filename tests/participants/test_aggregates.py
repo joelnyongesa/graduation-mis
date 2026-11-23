@@ -117,3 +117,9 @@ def test_counts_use_a_bounded_number_of_queries(setup, django_assert_max_num_que
     user = user_with(programme, Role.GOVERNMENT_VIEWER)
     with django_assert_max_num_queries(2):
         participant_counts_for_user(user, programme, by="top_area")
+
+
+def test_permission_is_checked_before_the_breakdown_name(setup):
+    programme, _ = setup
+    with pytest.raises(PermissionDenied):
+        participant_counts_for_user(UserFactory(), programme, by="first_name")

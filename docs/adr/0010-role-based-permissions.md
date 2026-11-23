@@ -48,8 +48,12 @@ is one of the mentor's areas. This is one SQL query with an `OR` across up to si
 materialised path to keep in sync, no migration. If the tree ever becomes deep or large enough for this
 to be slow, a materialised path column is the planned replacement.
 
+Area names are not personal data, so `areas_for_user` gives Government Viewers every area of the
+programme: they need the names to read aggregates by area.
+
 **6. Identity data.** Roles with `VIEW_IDENTITY_MASKED` see national ID and phone masked to the last three
-characters. Seeing the full value is a separate action, `reveal_identity`, which requires
+characters. A value of three characters or fewer is hidden completely (`•••`), so masking never shows a
+whole value. Seeing the full value is a separate action, `reveal_identity`, which requires
 `REVEAL_IDENTITY`, checks the record is in scope, and writes an audit-log `access` entry naming the user,
 the record and the field — never the value.
 

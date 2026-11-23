@@ -136,8 +136,8 @@ def participant_counts_for_user(
     Requires VIEW_DASHBOARD (raises PermissionDenied). Government Viewers get small-number
     suppression; other roles get exact counts. Raises ValueError for an unknown breakdown.
     """
-    path = _BREAKDOWN_PATHS[Breakdown(by)](programme)
     membership = require(user, programme, Capability.VIEW_DASHBOARD)
+    path = _BREAKDOWN_PATHS[Breakdown(by)](programme)
     participants = scope_to_membership(
         Participant.objects.filter(household__programme=programme),
         membership,

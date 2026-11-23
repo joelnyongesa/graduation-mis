@@ -126,3 +126,9 @@ def test_reveal_logs_the_code_but_never_the_value(participant, caplog):
     assert participant.code in caplog.text
     assert PHONE not in caplog.text
     assert NATIONAL_ID not in caplog.text
+
+
+def test_reveal_uses_a_bounded_number_of_queries(participant, django_assert_max_num_queries):
+    user = member(participant, Role.ME_OFFICER)
+    with django_assert_max_num_queries(7):
+        reveal_identity(user=user, participant=participant, field=IdentityField.NATIONAL_ID)

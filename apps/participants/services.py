@@ -19,8 +19,9 @@ from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 from apps.core.models import AdminArea, CodeEntity, FieldErrors, Programme, User
-from apps.core.permissions import Capability, has_capability
+from apps.core.permissions import Capability, require
 from apps.core.schemas import validate_eligibility_answers
+from apps.core.selectors import scope_to_membership
 from apps.core.services import next_code
 
 from .models import (
@@ -31,7 +32,6 @@ from .models import (
     ParticipantIdentity,
     ParticipantStatus,
 )
-from .selectors import get_participant_for_user
 
 logger = logging.getLogger(__name__)
 
@@ -208,11 +208,16 @@ def reveal_identity(*, user: User, participant: Participant, field: IdentityFiel
     participant has no identity record. The audit entry is written before the value is returned,
     so a value is never shown without its entry.
     """
-
     programme = participant.household.programme
-    if not has_capability(user, programme, Capability.REVEAL_IDENTITY):
-        raise PermissionDenied
-    if get_participant_for_user(user, programme, participant.pk) is None:
+    membership = require(user, programme, Capability.REVEAL_IDENTITY)
+    # Defence in depth: no role with REVEAL_IDENTITY is area-scoped today, but if one ever is,
+    # it must not reveal outside its areas.
+    in_scope = scope_to_membership(
+        Participant.objects.filter(pk=participant.pk, household__programme=programme),
+        membership,
+        area_field="household__area",
+    )
+    if not in_scope.exists():
         raise PermissionDenied
     identity = ParticipantIdentity.objects.filter(participant=participant).first()
     if identity is None:

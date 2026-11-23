@@ -6,7 +6,7 @@ Graduation MIS records the delivery of a poverty-graduation programme (enrolment
 savings groups) and measures household progress against configurable graduation criteria. It must be simple
 enough for a government ICT team with moderate Django skills to deploy, run and support.
 
-This document describes the system as it stands in **Phase 2** and marks what is planned for later phases.
+This document describes the system as it stands in **Phase 3** and marks what is planned for later phases.
 
 ## System context
 
@@ -46,7 +46,8 @@ flowchart LR
     Export -->|writes Parquet| Lake
 ```
 
-In Phase 2 the Django admin, `/healthz`, PostgreSQL and the `seed_demo` command exist. The API (Phase 5),
+In Phase 3 the Django admin, `/healthz`, PostgreSQL, the `seed_demo` command and the permission layer
+(no views yet) exist. The API (Phase 5),
 Kobo ingestion (Phase 6), dashboard (Phase 7) and export (Phase 8) are planned.
 
 ## Modular monolith
@@ -56,8 +57,8 @@ boundaries. See [ADR 0001](adr/0001-modular-monolith.md).
 
 | App | Responsibility | Status |
 |---|---|---|
-| `core` | `User`, `TimeStampedModel`, `BaseModel`, health check; `Programme` (configuration), `AdminArea` (geography tree), `ProgrammeMembership` (roles), `CodeSequence` (human-readable codes); eligibility-questions validation; `seed_demo`. Later: permissions | **Exists (Phases 1–2)**; permissions Phase 3 |
-| `participants` | `Cohort`, `Household`, `Participant`, `ParticipantIdentity`, `ConsentRecord`; household registration with eligibility scoring; enrolment with consent | **Exists (Phase 2)** |
+| `core` | `User`, `TimeStampedModel`, `BaseModel`, health check; `Programme` (configuration), `AdminArea` (geography tree), `ProgrammeMembership` (roles), `CodeSequence` (human-readable codes); eligibility-questions validation; `seed_demo`. Permission layer: `permissions.py` (capability matrix), `selectors.py` (area-subtree scoping), `masking.py` (identity masking), `suppression.py` (small-number suppression) | **Exists (Phases 1–3)** |
+| `participants` | `Cohort`, `Household`, `Participant`, `ParticipantIdentity`, `ConsentRecord`; household registration with eligibility scoring; enrolment with consent; scoped selectors (`households_for_user`, `participants_for_user`, masked identity, participant counts); audited `reveal_identity` | **Exists (Phases 2–3)** |
 | `livelihoods` | `Business`, `Disbursement`, `SavingsGroup`, memberships, `SavingsEntry` | Planned, Phase 4 |
 | `monitoring` | `MentorVisit`, `OutcomeSurvey`, `GraduationCriterion`, graduation engine | Planned, Phase 4 |
 | `integrations/kobo` | Webhook, `RawSubmission`, `FormMapping`, processors | Planned, Phase 6 |
@@ -111,6 +112,51 @@ Every model change is recorded by `django-auditlog`, with the signed-in user as 
 is the `CodeSequence` counter (ADR 0009); `User` entries leave out the password hash. Participant names,
 national IDs and phone numbers are recorded as `[redacted]` (`apps/core/audit.py`): the log shows who changed
 which field and when, but never the value, so anonymisation leaves no copy behind.
+
+## Permissions and scoping
+
+Access is decided in two places, and nowhere else. See
+[ADR 0010](adr/0010-role-based-permissions.md) and [ADR 0011](adr/0011-small-number-suppression.md).
+
+```mermaid
+flowchart TD
+    Req["Request (user, programme)"] --> Cap{"require() / has_capability()<br/>capability matrix"}
+    Cap -->|no membership or role lacks it| Deny["PermissionDenied / nothing returned"]
+    Cap -->|allowed| Sel["selector *_for_user<br/>programme filter + Field Mentor area subtree"]
+    Sel --> Out{"What is shown"}
+    Out -->|records| Mask["identity masked to last 3 characters"]
+    Out -->|Government Viewer aggregates| Sup["small-number suppression"]
+```
+
+1. **May this role do this at all?** `apps/core/permissions.py` holds the matrix from SPEC.md §7 as plain
+   data: a `Capability` enum and `ROLE_CAPABILITIES` (role → set of capabilities). `get_membership()` finds
+   the user's `ProgrammeMembership`. `has_capability()` returns `True` or `False`; `require()` returns the
+   membership or raises `PermissionDenied`.
+   - **Deny by default.** There is no access when the user is anonymous or inactive, the programme is
+     inactive, or the user has no membership in the programme.
+   - **Superusers are not special.** A superuser without a membership is denied like anyone else.
+   - Memberships are not cached, so a change in the admin takes effect on the next request.
+2. **Which records?** Selectors named `*_for_user(user, programme)` (for example
+   `participants.selectors.households_for_user`) always filter by programme. For area-scoped roles (Field
+   Mentor) they also keep only records whose area is one of the mentor's areas or lies anywhere below one.
+   `core.selectors.area_subtree_q` builds this as one query with one `OR` per tree level (at most six); there
+   is no extra column to keep in sync. A record outside the user's scope is simply not returned, so views can
+   answer 404 rather than 403.
+3. **How much detail?**
+   - **Masking.** `core.masking.mask_value` shows only the last three characters of a national ID or phone
+     number (`•••••123`); a value of three characters or fewer is hidden completely (`•••`).
+     `participants.selectors.masked_identity_for_user` returns masked values to roles with
+     `VIEW_IDENTITY_MASKED`.
+   - **Reveal.** `participants.services.reveal_identity` returns one full value. It requires
+     `REVEAL_IDENTITY` and the participant in the user's scope, and writes an audit-log `access` entry (user,
+     participant, field — never the value) before returning it.
+   - **Suppression.** `core.suppression.suppress` is a pure function applied to every aggregate a Government
+     Viewer sees, for example `participants.selectors.participant_counts_for_user`. Other roles get exact
+     counts within their scope.
+
+Templates and serializers never decide access. **No views exist yet:** the API viewsets (Phase 5) and
+dashboard views (Phase 7) will call `require()` and the selectors. Until then, the Django admin is the only
+interface, and it is for superusers.
 
 ## Request flow
 

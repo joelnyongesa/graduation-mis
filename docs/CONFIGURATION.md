@@ -140,20 +140,53 @@ The level, parent and programme rules involve more than one row, so the applicat
 the admin, and in the services), not the database. See
 [ADR 0008](adr/0008-cross-row-invariants-in-application-code.md).
 
-### Memberships and roles
+### Roles and areas
 
 A **Programme membership** gives one user one role in one programme. A user can belong to several
-programmes, but has only one membership (one role) per programme.
+programmes, but has only one membership (one role) per programme. Without a membership, a user sees no data
+in that programme.
 
-| Role | Areas |
-|---|---|
-| Programme Admin | Not used |
-| M&E Officer | Not used |
-| Field Mentor | **Required**: at least one area. The mentor works in those areas and all areas below them. |
-| Government Viewer | Not used |
+The four roles, in short (the full table is in SPEC.md §7; how it is enforced is in
+[ADR 0010](adr/0010-role-based-permissions.md)):
 
-Every area assigned to a membership must belong to that membership's programme. What each role may see and
-do is set out in SPEC.md §7 and is enforced from Phase 3.
+| Role | What it can do | Areas |
+|---|---|---|
+| Programme Admin | Edit programme configuration and memberships; see participant names and masked identity data, and reveal it (audit-logged); enrol participants; record disbursements; dashboards, CSV export and read API | Not used |
+| M&E Officer | Same as Programme Admin, except editing configuration and memberships | Not used |
+| Field Mentor | See participant names and record mentor visits, in their own areas only; dashboards for their own areas. No identity data | **Required**: at least one area |
+| Government Viewer | Dashboards and exports of aggregates only, with small groups shown as "<5" ([ADR 0011](adr/0011-small-number-suppression.md)). No names, no identity data | Not used |
+
+API clients (machine access with an API key) arrive in Phase 5.
+
+#### Giving a user access
+
+1. Create the user (**Users → Add**), if they do not exist yet.
+2. Go to **Programme memberships → Add**.
+3. Choose the user, the programme and the role.
+4. For a **Field Mentor**, select at least one area. Every area must belong to the same programme.
+5. Save. The change takes effect on the user's next request; nothing is cached.
+
+To change a role, edit the membership. To remove access, delete the membership. All three are audit-logged.
+
+#### How Field Mentor areas work
+
+A Field Mentor sees an assigned area **and everything below it**. For example, a mentor assigned to a Ward
+sees every Village in that Ward, and the households in them. A mentor assigned to two Wards sees both. There
+is no need to assign each Village separately. Records in other areas are not shown at all.
+
+#### Superusers
+
+Superusers are for system administration in the Django admin. They are **not** given access to programme
+data automatically. A superuser who needs to see a programme's data must be given a membership like anyone
+else.
+
+#### Inactive users and programmes
+
+- A user whose **Active** box is unticked gets no access to any programme, whatever their memberships.
+- A programme whose **Active** box is unticked gives no access to anyone, whatever their role. Its data is
+  kept.
+
+Tick the box again to restore access; the memberships are still there.
 
 ### Eligibility questions
 

@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-11-23
+
+Phase 3 — Permissions.
+
+### Added
+
+- Capability matrix for the four roles of SPEC.md §7 in `apps/core/permissions.py`, with
+  `has_capability` and `require`. Deny by default: anonymous or inactive users, inactive programmes and
+  users without a membership (superusers included) get nothing (ADR 0010).
+- Area-subtree scoping: Field Mentors see their assigned areas and everything below them.
+- Permission-scoped selectors for areas, households and participants. Government Viewers get no
+  record-level data.
+- Masked national ID and phone (last three characters), and `reveal_identity`, which shows a value in
+  full only to Programme Admins and M&E Officers and writes an audit-log `access` entry without the value.
+- Participant counts by cohort, sex, status or top-level area, with small-number suppression for
+  Government Viewers (primary and secondary; ADR 0011).
+- ADR 0010 (role-based permissions) and ADR 0011 (small-number suppression).
+
 ### Changed
 
 - `Faker` is now a runtime dependency, so `seed_demo` can run in the production image (ADR 0007).

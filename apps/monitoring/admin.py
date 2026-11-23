@@ -41,7 +41,7 @@ class GraduationCriterionAdmin(admin.ModelAdmin):  # type: ignore[type-arg]
     readonly_fields = ("created_at", "updated_at")
 
     def has_delete_permission(self, request: HttpRequest, obj: Any = None) -> bool:
-        # Untick "active" instead: past graduation records refer to the criteria they used.
+        # Untick "active" instead, so the criteria history stays in the database and audit log.
         return False
 
 

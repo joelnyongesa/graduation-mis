@@ -49,7 +49,6 @@ def compute_eligibility_score(questions: dict[str, Any], answers: dict[str, Any]
 
 
 @transaction.atomic
-@transaction.atomic
 def register_household(
     *,
     programme: Programme,

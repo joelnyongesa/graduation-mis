@@ -2,12 +2,12 @@
 
 import copy
 
-from factory.declarations import LazyFunction, Sequence
+from factory.declarations import LazyFunction, Sequence, SubFactory
 from factory.django import DjangoModelFactory, Password
 from factory.faker import Faker
 
 from apps.core.demo_data import KENYA
-from apps.core.models import Programme, User
+from apps.core.models import AdminArea, Programme, User
 
 DEFAULT_TEST_PASSWORD = "test-password-123"
 
@@ -42,3 +42,30 @@ class ProgrammeFactory(DjangoModelFactory[Programme]):
     timezone = KENYA["timezone"]
     admin_level_names = LazyFunction(lambda: list(KENYA["admin_level_names"]))
     eligibility_questions = LazyFunction(lambda: copy.deepcopy(KENYA["eligibility_questions"]))
+
+
+class AdminAreaFactory(DjangoModelFactory[AdminArea]):
+    """A top-level area. Use `child_of(parent)` for lower levels."""
+
+    class Meta:
+        model = AdminArea
+
+    programme = SubFactory(ProgrammeFactory)
+    parent = None
+    level = 0
+    name = Sequence(lambda n: f"Area {n}")
+    code = Sequence(lambda n: f"A-{n:05d}")
+
+    @classmethod
+    def child_of(cls, parent: AdminArea, **kwargs) -> AdminArea:
+        return cls.create(
+            programme=parent.programme, parent=parent, level=parent.level + 1, **kwargs
+        )
+
+    @classmethod
+    def lowest_level_in(cls, programme: Programme) -> AdminArea:
+        """A chain of areas from the top down to the programme's lowest level; returns the last."""
+        area = cls.create(programme=programme)
+        for _ in programme.admin_level_names[1:]:
+            area = cls.child_of(area)
+        return area

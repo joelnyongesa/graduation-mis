@@ -7,7 +7,7 @@ from django.contrib.auth.admin import UserAdmin as DjangoUserAdmin
 from django.contrib.auth.forms import AdminUserCreationForm, UserChangeForm
 from django.utils.translation import gettext_lazy as _
 
-from .models import Programme, User
+from .models import AdminArea, Programme, User
 
 
 # Django's admin classes are generic only in the type stubs, not at runtime, so they cannot
@@ -79,3 +79,19 @@ class ProgrammeAdmin(admin.ModelAdmin):  # type: ignore[type-arg]
         (_("Configuration"), {"fields": ("admin_level_names", "eligibility_questions")}),
         (_("Dates"), {"fields": ("created_at", "updated_at")}),
     )
+
+
+@admin.register(AdminArea)
+class AdminAreaAdmin(admin.ModelAdmin):  # type: ignore[type-arg]
+    """Geography tree. clean() checks the level against the parent and the programme."""
+
+    list_display = ("code", "name", "level_name", "parent", "programme")
+    list_filter = ("programme", "level")
+    list_select_related = ("programme", "parent__programme")
+    search_fields = ("code", "name")
+    autocomplete_fields = ("parent",)
+    readonly_fields = ("created_at", "updated_at")
+
+    @admin.display(description=_("level"))
+    def level_name(self, obj: AdminArea) -> str:
+        return obj.level_name

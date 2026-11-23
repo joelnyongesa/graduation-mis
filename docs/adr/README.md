@@ -33,3 +33,4 @@ Each ADR has these sections, in this order:
 | [0005](0005-serverless-postgres.md) | Serverless Postgres | Accepted |
 | [0006](0006-raw-submission-store-then-process.md) | Store raw submissions, then process | Accepted |
 | [0007](0007-demo-mode.md) | Demo mode with real per-role logins | Accepted |
+| [0008](0008-cross-row-invariants-in-application-code.md) | Cross-row invariants in application code | Accepted |

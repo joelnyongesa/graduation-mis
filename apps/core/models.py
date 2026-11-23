@@ -223,6 +223,8 @@ class Programme(BaseModel):
             validate_eligibility_questions(self.eligibility_questions)
         except ValidationError as exc:
             errors.setdefault("eligibility_questions", []).extend(exc.messages)
+        if not self._state.adding and not errors:
+            errors.update(self._errors_from_existing_data())
         if errors:
             raise ValidationError(errors)
 
@@ -236,8 +238,102 @@ class Programme(BaseModel):
             return {"admin_level_names": [_("Level names must be different.")]}
         return {}
 
+    def _errors_from_existing_data(self) -> FieldErrors:
+        """Rules that protect data already recorded against this programme (ADR 0008)."""
+        errors: FieldErrors = {}
+        levels = len(self.admin_level_names or [])
+        if self.admin_areas.filter(level__gte=levels).exists():
+            errors["admin_level_names"] = [
+                _("Areas exist at a level you are removing. Move or delete them first.")
+            ]
+        return errors
+
+
+class AdminArea(BaseModel):
+    """A node in a programme's geography tree, e.g. a County, LGA, Ward or Village.
+
+    `level` is 0 for the top level and indexes `programme.admin_level_names`.
+    Rules that involve other rows (parent level, same programme, level within the
+    programme's levels) are checked in `clean()`, not by the database (ADR 0008).
+    """
+
+    programme = models.ForeignKey(
+        Programme,
+        on_delete=models.PROTECT,
+        related_name="admin_areas",
+        verbose_name=_("programme"),
+    )
+    parent = models.ForeignKey(
+        "self",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="children",
+        verbose_name=_("parent"),
+    )
+    level = models.PositiveSmallIntegerField(_("level"), help_text=_("0 is the top level."))
+    name = models.CharField(_("name"), max_length=100)
+    code = models.CharField(
+        _("code"), max_length=30, help_text=_("Unique within the programme, e.g. KE-047-02.")
+    )
+
+    class Meta:
+        verbose_name = _("admin area")
+        verbose_name_plural = _("admin areas")
+        ordering = ["programme", "level", "name"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["programme", "code"], name="core_adminarea_programme_code_unique"
+            ),
+            models.UniqueConstraint(
+                fields=["parent", "name"], name="core_adminarea_sibling_name_unique"
+            ),
+            # NULLs never compare equal in a unique constraint, so top-level names need their own.
+            models.UniqueConstraint(
+                fields=["programme", "name"],
+                condition=Q(parent__isnull=True),
+                name="core_adminarea_top_level_name_unique",
+            ),
+            models.CheckConstraint(
+                condition=Q(parent__isnull=True, level=0) | Q(parent__isnull=False, level__gt=0),
+                name="core_adminarea_only_top_level_has_no_parent",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.name} ({self.level_name})"
+
+    @property
+    def level_name(self) -> str:
+        """The programme's name for this level, e.g. "Ward"."""
+        names = self.programme.admin_level_names
+        return names[self.level] if self.level < len(names) else str(self.level)
+
+    @property
+    def is_lowest_level(self) -> bool:
+        return self.level == len(self.programme.admin_level_names) - 1
+
+    def clean(self) -> None:
+        super().clean()
+        if self.programme_id is None or self.level is None:
+            return  # field validation reports the missing value
+        errors: FieldErrors = {}
+        if self.level >= len(self.programme.admin_level_names):
+            errors["level"] = [_("The programme has no level this deep.")]
+        if self.parent is None:
+            if self.level != 0:
+                errors["parent"] = [_("Only top-level areas can have no parent.")]
+        else:
+            if self.parent.programme_id != self.programme_id:
+                errors["parent"] = [_("The parent belongs to another programme.")]
+            elif self.level != self.parent.level + 1:
+                errors["level"] = [_("The level must be one below the parent's level.")]
+        if errors:
+            raise ValidationError(errors)
+
 
 # Audit every change (SPEC.md §6). The password hash and login time are left out: the hash
 # must not be copied into the log, and last_login changes on every sign-in.
 auditlog.register(User, exclude_fields=["password", "last_login"])
 auditlog.register(Programme)
+auditlog.register(AdminArea)

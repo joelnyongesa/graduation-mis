@@ -2,7 +2,7 @@ import pytest
 from django.urls import reverse
 
 from apps.core.models import Programme, User
-from tests.factories import UserFactory
+from tests.factories import AdminAreaFactory, ProgrammeFactory, UserFactory
 
 pytestmark = pytest.mark.django_db
 
@@ -86,3 +86,16 @@ def test_programme_admin_shows_error_for_invalid_eligibility_questions(admin_cli
     assert response.status_code == 200  # form redisplayed, nothing saved
     assert "questions: must be a list of 1 to 30 questions" in response.content.decode()
     assert not Programme.objects.filter(code="BAD-GRAD").exists()
+
+
+def test_admin_area_changelist_query_count_does_not_grow_with_rows(
+    admin_client_logged_in, django_assert_max_num_queries
+):
+    programme = ProgrammeFactory()
+    for _ in range(5):
+        AdminAreaFactory.lowest_level_in(programme)
+
+    with django_assert_max_num_queries(10):
+        response = admin_client_logged_in.get(reverse("admin:core_adminarea_changelist"))
+
+    assert response.status_code == 200

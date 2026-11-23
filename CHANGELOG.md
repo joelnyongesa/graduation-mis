@@ -16,6 +16,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   eligibility questions, with database constraints on formats and level count, and a Django admin screen.
 - Eligibility-questions JSON validation (`apps/core/schemas.py`): `boolean` and `choice` questions with
   points; errors name the exact location of the problem.
+- `AdminArea` geography tree: unique codes per programme, unique sibling names, level checked against the
+  parent and the programme's levels. A programme cannot drop a level that has areas. Admin screen.
+- ADR 0008: cross-row invariants are enforced in application code.
 
 ## [0.1.0] - 2026-11-22
 

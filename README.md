@@ -49,9 +49,19 @@ health check). Later phases add the domain, API, integrations and dashboard. See
    # or: docker compose exec app python manage.py createsuperuser
    ```
 
-   You log in with your email address, not a username.
+. Load the synthetic demo data (two programmes, Kenya and Kaduna, ~300 households each, one demo
+   account per role on `example.org`). Safe to run again.
 
-4. Open in your browser:
+   ```sh
+   make seed
+   # or: docker compose exec app python manage.py seed_demo
+   # start again from scratch (needs DEMO_MODE or DEBUG): make seed ARGS=--reset
+   ```
+
+   The demo accounts can sign in only when `.env` sets `DEMO_MODE=True` and a strong
+   `DEMO_USER_PASSWORD` before seeding (see [ADR 0007](docs/adr/0007-demo-mode.md)).
+
+5. Open in your browser:
    - Admin: <http://localhost:8000/admin/>
    - Health check: <http://localhost:8000/healthz> — should return
      `{"status": "ok", "db": "ok", "version": "dev"}`.
@@ -100,9 +110,9 @@ make check-docker
 docker compose --profile tools run --rm --build tools make check
 ```
 
-Run `make help` to list every target. Phase 1 targets: `help`, `up`, `down`, `logs`, `db`, `migrate`,
-`superuser`, `shell`, `test`, `cov`, `lint`, `fmt`, `type`, `migrations-check`, `check`, `check-docker`.
-`seed` arrives in Phase 2 and `export` in Phase 8.
+Run `make help` to list every target. Targets: `help`, `up`, `down`, `logs`, `db`, `migrate`,
+`superuser`, `seed`, `shell`, `test`, `cov`, `lint`, `fmt`, `type`, `migrations-check`, `check`,
+`check-docker`. `export` arrives in Phase 8.
 
 ---
 

@@ -1,6 +1,6 @@
 # Graduation MIS developer commands. Run "make" or "make help" to list them.
 # Works with GNU Make on Linux and on Windows (Git Bash): one plain command per recipe line.
-# "seed" (Phase 2) and "export" (Phase 8) targets are added in those phases.
+# The "export" target (Phase 8) is added in that phase.
 
 DOCKER ?= docker
 COMPOSE ?= docker compose
@@ -8,7 +8,7 @@ RUN ?= uv run
 
 .DEFAULT_GOAL := help
 
-.PHONY: help up down logs db migrate superuser shell test cov lint fmt type migrations-check check check-docker
+.PHONY: help up down logs db migrate superuser seed shell test cov lint fmt type migrations-check check check-docker
 
 help:
 	@echo Usage: make TARGET
@@ -18,6 +18,7 @@ help:
 	@echo   db                Start only Postgres, for running tests on the host
 	@echo   migrate           Apply migrations inside the app container
 	@echo   superuser         Create an admin user inside the app container
+	@echo   seed              Load the demo programmes; ARGS=--reset wipes demo data first
 	@echo   shell             Open a Django shell inside the app container
 	@echo   test              Run the test suite
 	@echo   cov               Run the tests with a coverage report
@@ -46,6 +47,9 @@ migrate:
 
 superuser:
 	$(COMPOSE) exec app python manage.py createsuperuser
+
+seed:
+	$(COMPOSE) exec app python manage.py seed_demo $(ARGS)
 
 shell:
 	$(COMPOSE) exec app python manage.py shell

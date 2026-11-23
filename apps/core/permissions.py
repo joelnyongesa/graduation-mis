@@ -44,6 +44,7 @@ class Capability(StrEnum):
     EXPORT_CSV = "export_csv"
     EXPORT_AGGREGATES = "export_aggregates"
     READ_API = "read_api"
+    GRADUATE_HOUSEHOLD = "graduate_household"  # not in §7; added by ADR 0012
 
 
 _C = Capability
@@ -62,6 +63,7 @@ ROLE_CAPABILITIES: Mapping[Role, frozenset[Capability]] = {
             _C.EXPORT_CSV,
             _C.EXPORT_AGGREGATES,
             _C.READ_API,
+            _C.GRADUATE_HOUSEHOLD,
         }
     ),
     Role.ME_OFFICER: frozenset(
@@ -75,6 +77,7 @@ ROLE_CAPABILITIES: Mapping[Role, frozenset[Capability]] = {
             _C.EXPORT_CSV,
             _C.EXPORT_AGGREGATES,
             _C.READ_API,
+            _C.GRADUATE_HOUSEHOLD,
         }
     ),
     # Own areas only: the selectors limit every query to the mentor's area subtrees.

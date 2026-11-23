@@ -39,6 +39,7 @@ EXPECTED: dict[str, set[str]] = {
     "export_csv": {ADMIN, ME},
     "export_aggregates": {ADMIN, ME, VIEWER},
     "read_api": {ADMIN, ME},
+    "graduate_household": {ADMIN, ME},  # added by ADR 0012
 }
 
 CELLS = [(cap, role) for cap in sorted(EXPECTED) for role in (ADMIN, ME, MENTOR, VIEWER)]

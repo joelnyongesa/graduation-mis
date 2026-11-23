@@ -33,6 +33,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   withdrawal after it was obtained, at most one active consent per participant).
 - Names, national IDs and phone numbers are masked as `[redacted]` in the audit log, so anonymisation
   leaves no personal values behind there.
+- `participants.services.enrol_participant`: enrols a participant only with consent, obtained in the past by
+  a member of the programme, into a cohort of the household's programme. Participant, consent and identity
+  are saved in one transaction. Logs carry codes only.
 
 ## [0.1.0] - 2026-11-22
 

@@ -6,15 +6,28 @@ Log only codes and UUIDs, never names, national IDs or phone numbers (SPEC.md §
 from __future__ import annotations
 
 import logging
+from dataclasses import dataclass
+from datetime import datetime
 from typing import Any
+from zoneinfo import ZoneInfo
 
+from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.utils import timezone
+from django.utils.translation import gettext_lazy as _
 
-from apps.core.models import AdminArea, CodeEntity, Programme
+from apps.core.models import AdminArea, CodeEntity, FieldErrors, Programme, User
 from apps.core.schemas import validate_eligibility_answers
 from apps.core.services import next_code
 
-from .models import Household
+from .models import (
+    Cohort,
+    ConsentRecord,
+    Household,
+    Participant,
+    ParticipantIdentity,
+    ParticipantStatus,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -61,3 +74,108 @@ def register_household(
     household.save()
     logger.info("Registered household %s (%s)", household.code, household.pk)
     return household
+
+
+@dataclass(frozen=True)
+class PersonInput:
+    """Who is being enrolled."""
+
+    first_name: str
+    last_name: str
+    sex: str
+    year_of_birth: int
+
+
+@dataclass(frozen=True)
+class IdentityInput:
+    """Optional sensitive identifiers, stored apart in ParticipantIdentity."""
+
+    national_id: str = ""
+    phone_number: str = ""
+
+
+@dataclass(frozen=True)
+class ConsentInput:
+    """The informed consent obtained before enrolment."""
+
+    consent_version: str
+    obtained_at: datetime
+    obtained_by: User
+    method: str
+
+
+def _check_enrolment(
+    household: Household, cohort: Cohort, person: PersonInput, consent: ConsentInput | None
+) -> None:
+    """Rules that span records (ADR 0008). Raises ValidationError listing every problem."""
+    if consent is None:
+        raise ValidationError(_("Consent must be recorded before a participant is enrolled."))
+    programme = household.programme
+    errors: FieldErrors = {}
+    if cohort.programme_id != household.programme_id:
+        errors["cohort"] = [_("The cohort belongs to another programme than the household.")]
+    if consent.obtained_at > timezone.now():
+        errors["obtained_at"] = [_("Consent cannot be obtained in the future.")]
+    if not consent.obtained_by.memberships.filter(programme=programme).exists():
+        errors["obtained_by"] = [_("Consent must be obtained by a member of the programme.")]
+    this_year = timezone.localdate(timezone=ZoneInfo(programme.timezone)).year
+    if person.year_of_birth > this_year:
+        errors["year_of_birth"] = [_("The year of birth cannot be in the future.")]
+    if errors:
+        raise ValidationError(errors)
+
+
+@transaction.atomic
+def enrol_participant(
+    *,
+    household: Household,
+    cohort: Cohort,
+    person: PersonInput,
+    identity: IdentityInput | None,
+    consent: ConsentInput,
+) -> Participant:
+    """Enrol a participant together with their consent and, if given, their identity.
+
+    A participant never exists without a consent record (SPEC.md §6.2). Everything is saved in
+    one transaction, so any failure leaves nothing behind. The status starts as Enrolled.
+    """
+    _check_enrolment(household, cohort, person, consent)
+    participant = Participant(
+        household=household,
+        cohort=cohort,
+        first_name=person.first_name,
+        last_name=person.last_name,
+        sex=person.sex,
+        year_of_birth=person.year_of_birth,
+        status=ParticipantStatus.ENROLLED,
+    )
+    participant.full_clean(exclude=["code"])  # the code is assigned only once data is valid
+    participant.code = next_code(programme=household.programme, entity=CodeEntity.PARTICIPANT)
+    participant.save()
+
+    record = ConsentRecord(
+        participant=participant,
+        consent_version=consent.consent_version,
+        obtained_at=consent.obtained_at,
+        obtained_by=consent.obtained_by,
+        method=consent.method,
+    )
+    record.full_clean()
+    record.save()
+
+    if identity is not None:
+        identity_row = ParticipantIdentity(
+            participant=participant,
+            national_id=identity.national_id,
+            phone_number=identity.phone_number,
+        )
+        identity_row.full_clean()
+        identity_row.save()
+
+    logger.info(
+        "Enrolled participant %s (%s) in household %s",
+        participant.code,
+        participant.pk,
+        household.code,
+    )
+    return participant

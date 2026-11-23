@@ -1,7 +1,7 @@
 import pytest
 from django.urls import reverse
 
-from apps.core.models import User
+from apps.core.models import Programme, User
 from tests.factories import UserFactory
 
 pytestmark = pytest.mark.django_db
@@ -60,3 +60,29 @@ def test_admin_add_user_lowercases_email(admin_client_logged_in):
 
     assert response.status_code == 302, response.context["adminform"].form.errors
     assert User.objects.filter(email="new.person@example.org").exists()
+
+
+@pytest.mark.parametrize("view", ["admin:core_programme_changelist", "admin:core_programme_add"])
+def test_programme_admin_pages_load(admin_client_logged_in, view):
+    assert admin_client_logged_in.get(reverse(view)).status_code == 200
+
+
+def test_programme_admin_shows_error_for_invalid_eligibility_questions(admin_client_logged_in):
+    response = admin_client_logged_in.post(
+        reverse("admin:core_programme_add"),
+        {
+            "name": "Bad config",
+            "code": "BAD-GRAD",
+            "code_prefix": "BAD",
+            "country_code": "KE",
+            "currency": "KES",
+            "timezone": "Africa/Nairobi",
+            "admin_level_names": "County,Village",
+            "eligibility_questions": '{"questions": []}',
+            "is_active": "on",
+        },
+    )
+
+    assert response.status_code == 200  # form redisplayed, nothing saved
+    assert "questions: must be a list of 1 to 30 questions" in response.content.decode()
+    assert not Programme.objects.filter(code="BAD-GRAD").exists()

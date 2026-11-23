@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Audit logging with `django-auditlog`: every model change is recorded with the signed-in user as actor.
   `User` is audited without its password hash or last-login time.
 - `DEMO_MODE` and `DEMO_USER_PASSWORD` settings (ADR 0007).
+- `Programme` model: code, three-letter code prefix, country, currency, time zone, admin level names and
+  eligibility questions, with database constraints on formats and level count, and a Django admin screen.
+- Eligibility-questions JSON validation (`apps/core/schemas.py`): `boolean` and `choice` questions with
+  points; errors name the exact location of the problem.
 
 ## [0.1.0] - 2026-11-22
 

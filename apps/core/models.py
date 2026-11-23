@@ -2,14 +2,22 @@
 
 from __future__ import annotations
 
+import functools
 import uuid
 from typing import Any, ClassVar
+from zoneinfo import available_timezones
 
 from auditlog.registry import auditlog
 from django.contrib.auth.models import AbstractBaseUser, BaseUserManager, PermissionsMixin
+from django.contrib.postgres.fields import ArrayField
+from django.core.exceptions import ValidationError
 from django.db import models
+from django.db.models import Q
 from django.db.models.functions import Lower
+from django.utils.functional import Promise
 from django.utils.translation import gettext_lazy as _
+
+from .schemas import validate_eligibility_questions
 
 
 class TimeStampedModel(models.Model):
@@ -115,6 +123,121 @@ class User(AbstractBaseUser, PermissionsMixin, BaseModel):
         self.email = UserManager.normalize_email(self.email)
 
 
+# Validation errors keyed by field name; messages may be lazy translation strings.
+FieldErrors = dict[str, list[str | Promise]]
+
+# Deepest geography supported, e.g. State > LGA > Ward > Community uses 4.
+MAX_ADMIN_LEVELS = 6
+
+
+@functools.cache
+def _known_timezones() -> frozenset[str]:
+    """IANA time zone names. Cached: scanning the tz database is slow."""
+    return frozenset(available_timezones())
+
+
+def empty_eligibility_questions() -> dict[str, Any]:
+    """Default for Programme.eligibility_questions (a callable, so instances never share a dict)."""
+    return {"questions": []}
+
+
+class Programme(BaseModel):
+    """One graduation programme in one country or region, with its own configuration.
+
+    Kenya and Kaduna differ only through these fields (ADR 0003). Validated by `clean()`,
+    which the admin runs on save; format rules are also database constraints.
+    """
+
+    name = models.CharField(_("name"), max_length=150)
+    code = models.CharField(
+        _("code"), max_length=30, unique=True, help_text=_("Short unique code, e.g. KEN-GRAD.")
+    )
+    code_prefix = models.CharField(
+        _("code prefix"),
+        max_length=3,
+        unique=True,
+        help_text=_(
+            "Three capital letters that start every household and participant code in this "
+            "programme, e.g. KEN gives KEN-2026-000123. Unique across programmes (ADR 0009)."
+        ),
+    )
+    country_code = models.CharField(
+        _("country code"), max_length=2, help_text=_("ISO 3166-1 alpha-2, e.g. KE.")
+    )
+    currency = models.CharField(_("currency"), max_length=3, help_text=_("ISO 4217, e.g. KES."))
+    timezone = models.CharField(
+        _("time zone"), max_length=64, help_text=_("IANA time zone, e.g. Africa/Nairobi.")
+    )
+    admin_level_names = ArrayField(
+        models.CharField(max_length=50),
+        verbose_name=_("admin level names"),
+        help_text=_(
+            "Geography levels from the top down, separated by commas, "
+            "e.g. County,Sub-county,Ward,Village."
+        ),
+    )
+    eligibility_questions = models.JSONField(
+        _("eligibility questions"),
+        default=empty_eligibility_questions,
+        help_text=_(
+            "Targeting questions and their points. See docs/CONFIGURATION.md. "
+            "Cannot be changed once the programme has households."
+        ),
+    )
+    is_active = models.BooleanField(_("active"), default=True)
+
+    class Meta:
+        verbose_name = _("programme")
+        verbose_name_plural = _("programmes")
+        ordering = ["name"]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(code_prefix__regex=r"^[A-Z]{3}$"),
+                name="core_programme_code_prefix_format",
+            ),
+            models.CheckConstraint(
+                condition=Q(country_code__regex=r"^[A-Z]{2}$"),
+                name="core_programme_country_code_format",
+            ),
+            models.CheckConstraint(
+                condition=Q(currency__regex=r"^[A-Z]{3}$"),
+                name="core_programme_currency_format",
+            ),
+            models.CheckConstraint(
+                condition=Q(admin_level_names__len__gte=1)
+                & Q(admin_level_names__len__lte=MAX_ADMIN_LEVELS),
+                name="core_programme_admin_levels_1_to_6",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.name} ({self.code})"
+
+    def clean(self) -> None:
+        super().clean()
+        errors: FieldErrors = {}
+        if self.timezone not in _known_timezones():
+            errors.setdefault("timezone", []).append(_("Unknown IANA time zone."))
+        errors.update(self._level_name_errors())
+        try:
+            validate_eligibility_questions(self.eligibility_questions)
+        except ValidationError as exc:
+            errors.setdefault("eligibility_questions", []).extend(exc.messages)
+        if errors:
+            raise ValidationError(errors)
+
+    def _level_name_errors(self) -> FieldErrors:
+        names = self.admin_level_names or []
+        if not 1 <= len(names) <= MAX_ADMIN_LEVELS:
+            return {"admin_level_names": [_("Give between 1 and 6 levels.")]}
+        if any(not n.strip() for n in names):
+            return {"admin_level_names": [_("Level names cannot be blank.")]}
+        if len({n.strip().lower() for n in names}) != len(names):
+            return {"admin_level_names": [_("Level names must be different.")]}
+        return {}
+
+
 # Audit every change (SPEC.md §6). The password hash and login time are left out: the hash
 # must not be copied into the log, and last_login changes on every sign-in.
 auditlog.register(User, exclude_fields=["password", "last_login"])
+auditlog.register(Programme)

@@ -1,4 +1,4 @@
-"""Django admin for the custom User (email login, no username)."""
+"""Django admin for users and programme configuration."""
 
 from typing import ClassVar
 
@@ -7,7 +7,7 @@ from django.contrib.auth.admin import UserAdmin as DjangoUserAdmin
 from django.contrib.auth.forms import AdminUserCreationForm, UserChangeForm
 from django.utils.translation import gettext_lazy as _
 
-from .models import User
+from .models import Programme, User
 
 
 # Django's admin classes are generic only in the type stubs, not at runtime, so they cannot
@@ -62,4 +62,20 @@ class UserAdmin(DjangoUserAdmin):  # type: ignore[type-arg]
                 "fields": ("email", "full_name", "usable_password", "password1", "password2"),
             },
         ),
+    )
+
+
+@admin.register(Programme)
+class ProgrammeAdmin(admin.ModelAdmin):  # type: ignore[type-arg]
+    """Programme configuration (ADR 0003). The model's clean() validates every save."""
+
+    list_display = ("code", "name", "country_code", "currency", "timezone", "is_active")
+    list_filter = ("is_active", "country_code")
+    search_fields = ("code", "name")
+    readonly_fields = ("created_at", "updated_at")
+    fieldsets = (
+        (None, {"fields": ("name", "code", "code_prefix", "is_active")}),
+        (_("Locale"), {"fields": ("country_code", "currency", "timezone")}),
+        (_("Configuration"), {"fields": ("admin_level_names", "eligibility_questions")}),
+        (_("Dates"), {"fields": ("created_at", "updated_at")}),
     )

@@ -48,6 +48,9 @@ is one of the mentor's areas. This is one SQL query with an `OR` across up to si
 materialised path to keep in sync, no migration. If the tree ever becomes deep or large enough for this
 to be slow, a materialised path column is the planned replacement.
 
+Records without an area of their own are scoped through a related record: a business through its
+owners' households, a mentor visit through its business (ADR 0012).
+
 Area names are not personal data, so `areas_for_user` gives Government Viewers every area of the
 programme: they need the names to read aggregates by area.
 

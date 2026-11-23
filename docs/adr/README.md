@@ -37,3 +37,4 @@ Each ADR has these sections, in this order:
 | [0009](0009-human-readable-codes.md) | Human-readable codes and the programme code prefix | Accepted |
 | [0010](0010-role-based-permissions.md) | Role-based permissions: capability matrix and scoping | Accepted |
 | [0011](0011-small-number-suppression.md) | Small-number suppression for Government Viewers | Accepted |
+| [0012](0012-graduation-engine-and-record.md) | Graduation engine and graduation record | Accepted |

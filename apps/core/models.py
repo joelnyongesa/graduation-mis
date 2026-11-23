@@ -246,6 +246,13 @@ class Programme(BaseModel):
             errors["admin_level_names"] = [
                 _("Areas exist at a level you are removing. Move or delete them first.")
             ]
+        stored = Programme.objects.filter(pk=self.pk).values_list(
+            "eligibility_questions", flat=True
+        )
+        if stored and stored[0] != self.eligibility_questions and self.households.exists():
+            errors["eligibility_questions"] = [
+                _("Households have already been scored with these questions.")
+            ]
         return errors
 
 

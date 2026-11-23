@@ -1,13 +1,16 @@
 """factory_boy factories. One per model (SPEC.md §11). Synthetic data only."""
 
 import copy
+import datetime as dt
 
-from factory.declarations import LazyFunction, Sequence, SubFactory
+from factory.declarations import LazyAttribute, LazyFunction, Sequence, SubFactory
 from factory.django import DjangoModelFactory, Password
 from factory.faker import Faker
 
 from apps.core.demo_data import KENYA
 from apps.core.models import AdminArea, Programme, ProgrammeMembership, Role, User
+from apps.participants.models import Cohort, Household
+from apps.participants.services import compute_eligibility_score
 
 DEFAULT_TEST_PASSWORD = "test-password-123"
 
@@ -80,3 +83,39 @@ class ProgrammeMembershipFactory(DjangoModelFactory[ProgrammeMembership]):
     user = SubFactory(UserFactory)
     programme = SubFactory(ProgrammeFactory)
     role = Role.ME_OFFICER
+
+
+class CohortFactory(DjangoModelFactory[Cohort]):
+    class Meta:
+        model = Cohort
+
+    programme = SubFactory(ProgrammeFactory)
+    name = Sequence(lambda n: f"Cohort {n}")
+    start_date = dt.date(2026, 1, 1)
+    end_date = dt.date(2027, 12, 31)
+
+
+def default_answers(programme: Programme) -> dict[str, object]:
+    """Valid answers to a programme's questions: true for booleans, the first option otherwise."""
+    return {
+        q["key"]: True if q["type"] == "boolean" else q["options"][0]["value"]
+        for q in programme.eligibility_questions["questions"]
+    }
+
+
+class HouseholdFactory(DjangoModelFactory[Household]):
+    """A valid household in a lowest-level area. Bypasses the service: use it for test setup."""
+
+    class Meta:
+        model = Household
+
+    programme = SubFactory(ProgrammeFactory)
+    code = Sequence(lambda n: f"TST-2026-{n:06d}")
+    area = LazyAttribute(lambda o: AdminAreaFactory.lowest_level_in(o.programme))
+    size = 4
+    eligibility_answers = LazyAttribute(lambda o: default_answers(o.programme))
+    eligibility_score = LazyAttribute(
+        lambda o: compute_eligibility_score(
+            o.programme.eligibility_questions, o.eligibility_answers
+        )
+    )

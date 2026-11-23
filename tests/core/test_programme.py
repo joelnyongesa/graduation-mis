@@ -4,7 +4,7 @@ import pytest
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 
-from tests.factories import ProgrammeFactory
+from tests.factories import HouseholdFactory, ProgrammeFactory
 
 pytestmark = pytest.mark.django_db
 
@@ -78,3 +78,26 @@ def test_clean_rejects_invalid_eligibility_questions():
         programme.full_clean()
 
     assert "eligibility_questions" in exc.value.message_dict
+
+
+def test_eligibility_questions_are_frozen_once_households_exist(programme):
+    HouseholdFactory(programme=programme)
+    programme.eligibility_questions["questions"][0]["points"] += 1
+
+    with pytest.raises(ValidationError) as exc:
+        programme.full_clean()
+
+    assert "eligibility_questions" in exc.value.message_dict
+
+
+def test_eligibility_questions_can_change_before_any_household(programme):
+    programme.eligibility_questions["questions"][0]["points"] += 1
+
+    programme.full_clean()
+
+
+def test_other_fields_can_change_once_households_exist(programme):
+    HouseholdFactory(programme=programme)
+    programme.name = "Renamed"
+
+    programme.full_clean()

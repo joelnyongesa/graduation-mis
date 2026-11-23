@@ -24,6 +24,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   enforced by `core.services.set_membership_areas` and the admin form.
 - Human-readable codes such as `KEN-2026-000123`: `core.services.next_code` with a locked `CodeSequence` row
   per programme, record type and year; the year follows the programme's time zone. ADR 0009.
+- `participants` app: `Cohort` (end after start, unique name per programme) and `Household` (unique code,
+  size at least 1, lowest-level area in the same programme, answers matching the programme's questions).
+  `participants.services.register_household` assigns the code and the eligibility score.
+- A programme's eligibility questions cannot change once it has households.
 
 ## [0.1.0] - 2026-11-22
 

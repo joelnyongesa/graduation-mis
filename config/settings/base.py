@@ -33,6 +33,7 @@ INSTALLED_APPS = [
     "django.contrib.postgres",
     "auditlog",
     "apps.core",
+    "apps.participants",
 ]
 
 MIDDLEWARE = [

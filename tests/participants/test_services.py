@@ -3,6 +3,7 @@
 import pytest
 from django.core.exceptions import ValidationError
 
+from apps.core.models import CodeEntity, CodeSequence
 from apps.participants.models import Household
 from apps.participants.services import compute_eligibility_score, register_household
 from tests.factories import AdminAreaFactory, ProgrammeFactory, default_answers
@@ -109,3 +110,19 @@ def test_failed_registration_does_not_use_up_a_code(programme):
     )
 
     assert household.code.endswith("-000001")
+
+
+def test_failed_household_save_does_not_use_up_a_code(programme, monkeypatch):
+    area = AdminAreaFactory.lowest_level_in(programme)
+    answers = default_answers(programme)
+
+    def broken_save(*args, **kwargs):
+        raise RuntimeError("database went away")
+
+    monkeypatch.setattr(Household, "save", broken_save)
+    with pytest.raises(RuntimeError):
+        register_household(programme=programme, area=area, size=4, eligibility_answers=answers)
+
+    assert not CodeSequence.objects.filter(
+        programme=programme, entity=CodeEntity.HOUSEHOLD, last_value__gt=0
+    ).exists()

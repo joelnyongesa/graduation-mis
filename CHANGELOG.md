@@ -36,6 +36,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `participants.services.enrol_participant`: enrols a participant only with consent, obtained in the past by
   a member of the programme, into a cohort of the household's programme. Participant, consent and identity
   are saved in one transaction. Logs carry codes only.
+- Admin screens for cohorts, households and participants. Households and participants cannot be added or
+  deleted there (services only); consent records show read-only on the participant; identity data has no
+  admin screen yet (masking arrives in Phase 3); search matches codes only, so names never appear in URLs.
 
 ## [0.1.0] - 2026-11-22
 

@@ -19,6 +19,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `AdminArea` geography tree: unique codes per programme, unique sibling names, level checked against the
   parent and the programme's levels. A programme cannot drop a level that has areas. Admin screen.
 - ADR 0008: cross-row invariants are enforced in application code.
+- `ProgrammeMembership`: one role per user per programme (Programme Admin, M&E Officer, Field Mentor,
+  Government Viewer). Field Mentors must have at least one area, and areas must be in the same programme;
+  enforced by `core.services.set_membership_areas` and the admin form.
 
 ## [0.1.0] - 2026-11-22
 

@@ -1,13 +1,16 @@
 """Django admin for users and programme configuration."""
 
-from typing import ClassVar
+from typing import Any, ClassVar
 
+from django import forms
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as DjangoUserAdmin
 from django.contrib.auth.forms import AdminUserCreationForm, UserChangeForm
+from django.core.exceptions import ValidationError
 from django.utils.translation import gettext_lazy as _
 
-from .models import AdminArea, Programme, User
+from .models import AdminArea, Programme, ProgrammeMembership, User
+from .services import validate_membership_areas
 
 
 # Django's admin classes are generic only in the type stubs, not at runtime, so they cannot
@@ -95,3 +98,32 @@ class AdminAreaAdmin(admin.ModelAdmin):  # type: ignore[type-arg]
     @admin.display(description=_("level"))
     def level_name(self, obj: AdminArea) -> str:
         return obj.level_name
+
+
+class ProgrammeMembershipForm(forms.ModelForm):  # type: ignore[type-arg]
+    class Meta:
+        model = ProgrammeMembership
+        fields = ("user", "programme", "role", "areas")
+
+    def clean(self) -> dict[str, Any]:
+        cleaned = super().clean() or {}
+        programme, role = cleaned.get("programme"), cleaned.get("role")
+        if programme is not None and role:
+            try:
+                validate_membership_areas(
+                    programme=programme, role=role, areas=cleaned.get("areas") or []
+                )
+            except ValidationError as exc:
+                self.add_error(None, exc)
+        return cleaned
+
+
+@admin.register(ProgrammeMembership)
+class ProgrammeMembershipAdmin(admin.ModelAdmin):  # type: ignore[type-arg]
+    form = ProgrammeMembershipForm
+    list_display = ("user", "programme", "role")
+    list_filter = ("programme", "role")
+    list_select_related = ("user", "programme")
+    search_fields = ("user__email", "user__full_name")
+    autocomplete_fields = ("user", "areas")
+    readonly_fields = ("created_at", "updated_at")

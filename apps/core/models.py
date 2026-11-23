@@ -332,8 +332,61 @@ class AdminArea(BaseModel):
             raise ValidationError(errors)
 
 
+class Role(models.TextChoices):
+    """A user's role within one programme (SPEC.md §7)."""
+
+    PROGRAMME_ADMIN = "programme_admin", _("Programme Admin")
+    ME_OFFICER = "me_officer", _("M&E Officer")
+    FIELD_MENTOR = "field_mentor", _("Field Mentor")
+    GOVERNMENT_VIEWER = "government_viewer", _("Government Viewer")
+
+
+class ProgrammeMembership(BaseModel):
+    """Gives a user one role in one programme. Field Mentors are limited to `areas`.
+
+    `areas` is many-to-many, so its rules cannot run in `clean()` (the links are saved after
+    the row). They live in `core.services.validate_membership_areas`, used by the admin form
+    and by `set_membership_areas`.
+    """
+
+    user = models.ForeignKey(
+        User, on_delete=models.PROTECT, related_name="memberships", verbose_name=_("user")
+    )
+    programme = models.ForeignKey(
+        Programme,
+        on_delete=models.PROTECT,
+        related_name="memberships",
+        verbose_name=_("programme"),
+    )
+    role = models.CharField(_("role"), max_length=30, choices=Role.choices)
+    areas = models.ManyToManyField(
+        AdminArea,
+        blank=True,
+        related_name="memberships",
+        verbose_name=_("areas"),
+        help_text=_("Required for Field Mentors: they see only these areas and the areas below."),
+    )
+
+    class Meta:
+        verbose_name = _("programme membership")
+        verbose_name_plural = _("programme memberships")
+        ordering = ["programme", "user"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user", "programme"], name="core_programmemembership_user_programme_unique"
+            ),
+            models.CheckConstraint(
+                condition=Q(role__in=Role.values), name="core_programmemembership_role_valid"
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.user} — {self.get_role_display()} — {self.programme.code}"
+
+
 # Audit every change (SPEC.md §6). The password hash and login time are left out: the hash
 # must not be copied into the log, and last_login changes on every sign-in.
 auditlog.register(User, exclude_fields=["password", "last_login"])
 auditlog.register(Programme)
 auditlog.register(AdminArea)
+auditlog.register(ProgrammeMembership, m2m_fields={"areas"})

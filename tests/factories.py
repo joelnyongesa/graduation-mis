@@ -7,7 +7,7 @@ from factory.django import DjangoModelFactory, Password
 from factory.faker import Faker
 
 from apps.core.demo_data import KENYA
-from apps.core.models import AdminArea, Programme, User
+from apps.core.models import AdminArea, Programme, ProgrammeMembership, Role, User
 
 DEFAULT_TEST_PASSWORD = "test-password-123"
 
@@ -69,3 +69,14 @@ class AdminAreaFactory(DjangoModelFactory[AdminArea]):
         for _ in programme.admin_level_names[1:]:
             area = cls.child_of(area)
         return area
+
+
+class ProgrammeMembershipFactory(DjangoModelFactory[ProgrammeMembership]):
+    """A membership without areas. For Field Mentors call services.set_membership_areas after."""
+
+    class Meta:
+        model = ProgrammeMembership
+
+    user = SubFactory(UserFactory)
+    programme = SubFactory(ProgrammeFactory)
+    role = Role.ME_OFFICER

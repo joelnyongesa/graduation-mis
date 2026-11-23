@@ -48,7 +48,7 @@ flowchart LR
 
 In Phase 5 the Django admin, `/healthz`, PostgreSQL, the `seed_demo` command, the permission layer, the
 livelihoods and monitoring domain with the graduation engine, and the read-only REST API (`/api/v1/`, ADR 0013)
-exist. Kobo ingestion (Phase 6), dashboard (Phase 7) and export (Phase 8) are planned.
+exist, as does Kobo/ODK ingestion (Phase 6). The dashboard (Phase 7) and export (Phase 8) are planned.
 
 ## Modular monolith
 
@@ -61,7 +61,7 @@ boundaries. See [ADR 0001](adr/0001-modular-monolith.md).
 | `participants` | `Cohort`, `Household`, `Participant`, `ParticipantIdentity`, `ConsentRecord`; household registration with eligibility scoring; enrolment with consent; scoped selectors (`households_for_user`, `participants_for_user`, masked identity, participant counts); audited `reveal_identity` | **Exists (Phases 2–3)** |
 | `livelihoods` | `Business` (1 to 3 owners via `BusinessOwner`), `Disbursement` (numbered tranches; recorded, never paid), `SavingsGroup`, `SavingsGroupMembership` (open while `left_on` is empty), `SavingsEntry`; services to register a business, set its status, record a disbursement, form a group, add and remove members, and record savings entries; scoped selectors (`businesses_for_user`, `disbursements_for_user`, `savings_groups_for_user`) | **Exists (Phase 4)** |
 | `monitoring` | `OutcomeSurvey`, `GraduationCriterion` (configuration, edited in the admin), `MentorVisit` (fixed checklist), `GraduationRecord`; services `record_outcome_survey`, `record_mentor_visit`; graduation engine in `graduation.py` (`evaluate_household`, `graduate_household`; see [GRADUATION.md](GRADUATION.md) and [ADR 0012](adr/0012-graduation-engine-and-record.md)); scoped selectors (`mentor_visits_for_user`, `outcome_surveys_for_user`, `graduation_result_for_user`) | **Exists (Phase 4)** |
-| `integrations/kobo` | Webhook, `RawSubmission`, `FormMapping`, processors | Planned, Phase 6 |
+| `integrations/kobo` | Webhook, `RawSubmission`, `FormMapping`, processors | Phase 6 (ADR 0014) |
 | `integrations/export` | Lakehouse export, data contracts | Planned, Phase 8 |
 | `api` | v1 routers, serializers, viewsets (thin), API keys, access, errors, throttling | Phase 5 (ADR 0013) |
 | `dashboard` | Server-rendered HTMX views and templates | Planned, Phase 7 |
@@ -204,19 +204,24 @@ production). See [ADR 0013](adr/0013-api-v1.md).
 
 ## Data flows
 
-### Ingestion from KoboToolbox/ODK — planned, Phase 6
+### Ingestion from KoboToolbox/ODK (Phase 6, ADR 0014)
 
 Store first, then process. See [ADR 0006](adr/0006-raw-submission-store-then-process.md).
 
 1. Kobo POSTs a submission to `/api/v1/integrations/kobo/<form_slug>/` with an `X-Ingest-Token` header.
-2. The token is checked with a constant-time comparison. Wrong token → 401.
+   Unknown or inactive form → 404.
+2. The token is hashed and compared with the stored hash in constant time. Wrong or missing token → 401.
+   A body that is not a JSON object → 400. Nothing is stored in these cases.
 3. The payload is saved as a `RawSubmission` (`status="received"`) before any processing.
 4. If a submission with the same `(source, submission_uuid)` already exists → 200, `status="duplicate"`,
    nothing else happens.
 5. Inside one transaction, fields are mapped using the `FormMapping`, validated, and written through the
    normal services.
-6. On bad data: `status="rejected"`, error stored, 422 returned. Rejected submissions can be reprocessed
-   with a management command.
+6. On bad data: `status="rejected"`, error stored per field, 422 returned, and every write rolls back.
+   Rejected submissions are reprocessed with `manage.py reprocess_submissions --status rejected` or the
+   admin action, after fixing the cause (for example a missing area code).
+7. After a successful enrolment, names, national ID and phone in the stored payload are replaced with
+   `[redacted]`. Code: `apps/integrations/kobo/` (`services.ingest`, `processors.PROCESSORS`).
 
 Processing is synchronous inside the request. There is no task queue ([ADR 0004](adr/0004-no-task-queue.md)).
 

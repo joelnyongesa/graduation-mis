@@ -301,4 +301,55 @@ They are not the policy of any real programme.
 
 ### Kobo form mappings
 
-Planned (Phase 6).
+Each KoboToolbox/ODK form that sends data needs one **form mapping** (Django admin → *Kobo/ODK
+ingestion → Form mappings*). See [ADR 0014](adr/0014-kobo-ingestion.md) for the design.
+
+| Field | Meaning |
+|---|---|
+| Programme | The programme the form feeds. |
+| Form slug | Lower-case letters, digits and hyphens; unique. It becomes the webhook URL. |
+| Creates | `Household enrolment`, `Mentor visit` or `Outcome survey`. |
+| Field map | JSON object: **our field → the key in Kobo's submission JSON** (for example `"visited_on": "visit/date"`). Kobo uses `group/question` keys. |
+| Active | Untick to refuse the form (404) without deleting it. |
+
+**Our fields per form type** (★ = required):
+
+- *Household enrolment:* ★`actor_email`, ★`area_code` (lowest-level area code), ★`household_size`,
+  ★`cohort_name`, ★`first_name`, ★`last_name`, ★`sex`, ★`year_of_birth`, `national_id`, `phone_number`,
+  ★`consent_version`, ★`consent_method` (`verbal_recorded`, `signed`, `thumbprint`),
+  ★`consent_obtained_at` (ISO 8601; without an offset it is read in the programme's timezone), and
+  ★`eligibility.<question key>` for **each of the programme's eligibility questions**. This is why the
+  Kenya and Kaduna enrolment mappings differ.
+- *Mentor visit:* ★`actor_email` (a Field Mentor covering the business), ★`business_code`,
+  ★`visited_on`, ★`checklist.business_operating`, ★`checklist.records_up_to_date`,
+  ★`checklist.stock_available`, ★`checklist.saved_since_last_visit`, `notes`.
+- *Outcome survey:* ★`household_code`, ★`round` (`baseline`, `midline`, `endline`), ★`conducted_on`,
+  ★`monthly_income`, ★`monthly_savings`, ★`asset_value`, ★`food_secure`, `children_in_school` (empty
+  means not applicable).
+
+Values: dates as `YYYY-MM-DD`, numbers with a dot for decimals, yes/no answers as `yes`/`no`
+(`true`/`false` and `1`/`0` also work). `actor_email` must be the email of an active member of the
+programme; Kobo's `_submitted_by` works if enumerator accounts use staff emails.
+
+Saving the mapping checks the field map: unknown fields and missing required fields are refused. Sample
+payloads are in `tests/fixtures/kobo/`, and the field maps the tests use are in
+`tests/integrations/kobo/conftest.py`.
+
+#### Connecting the form in Kobo
+
+1. Save the mapping. The admin shows the **ingest token once**; copy it. (Or run
+   `python manage.py rotate_ingest_token --form <slug>`.)
+2. In KoboToolbox: *Project → Settings → REST Services → Register a new service*. Endpoint
+   `https://<your host>/api/v1/integrations/kobo/<form slug>/`, type JSON, and a custom HTTP header
+   `X-Ingest-Token: <token>`. TODO(verify): exact menu names in the current KoboToolbox release.
+3. Submit a test record and check *Raw submissions* in the admin.
+
+To replace a leaked token, rotate it (admin action or the command); the old token stops working at once.
+
+#### When submissions are rejected
+
+*Raw submissions* lists every submission with its status and the fields that failed (values are never
+shown). Fix the cause, for example add the missing area or correct the cohort name, then select the
+submissions and run *Reprocess selected*, or run
+`python manage.py reprocess_submissions --status rejected [--form <slug>]`. A duplicate (same Kobo UUID)
+is answered 200 and ignored, so Kobo's retries never create a second record.

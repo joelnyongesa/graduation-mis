@@ -118,6 +118,23 @@ adds **no new personal-data fields**.
   of the export, or clear them when a business's owners are anonymised).
 - All new models are audit-logged. Services log codes and UUIDs only.
 
+## Kobo/ODK ingestion (Phase 6)
+
+See [ADR 0014](adr/0014-kobo-ingestion.md).
+
+- **Raw payloads hold personal data.** Enrolment submissions carry names, national ID and phone. Once an
+  enrolment is processed, those values in the stored `RawSubmission.payload` are replaced with
+  `[redacted]`; the data then lives only in `Participant` and `ParticipantIdentity`, under the normal
+  access rules. Rejected payloads keep the values until they are fixed and reprocessed.
+- **Support screens never show payload values,** only the keys, the status and the error per field.
+  Error messages never repeat the submitted value.
+- **Logs** carry the submission id, form slug, status and the names of failing fields only.
+- **Ingest tokens** are stored as SHA-256 hashes, shown once, and rotated with one command.
+- **Consent** is required as for any enrolment: the form must supply version, method, time and the
+  member who obtained it, and `enrol_participant` refuses the submission otherwise.
+- TODO(Phase 8): anonymising a participant must also redact any raw payload still holding their data,
+  and rejected submissions need a retention limit.
+
 ## Demo accounts
 
 With `DEMO_MODE=True`, `seed_demo` creates one account per role on `example.org` with the password from

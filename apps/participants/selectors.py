@@ -16,16 +16,14 @@ from django.db.models import Count, QuerySet
 from django.utils.translation import gettext_lazy as _
 
 from apps.core.masking import mask_value
-from apps.core.models import Programme, ProgrammeMembership, Role
+from apps.core.models import Programme, Role
 from apps.core.permissions import (
     AGGREGATE_ONLY_ROLES,
     Capability,
-    capabilities_of,
-    get_membership,
     has_capability,
     require,
 )
-from apps.core.selectors import scope_to_membership
+from apps.core.selectors import membership_with, scope_to_membership
 from apps.core.suppression import Cell, SuppressedTable, suppress
 
 from .models import Household, Participant, ParticipantIdentity
@@ -36,18 +34,9 @@ if TYPE_CHECKING:
     from apps.core.models import User
 
 
-def _membership_with(
-    user: User | AnonymousUser, programme: Programme, capability: Capability
-) -> ProgrammeMembership | None:
-    membership = get_membership(user, programme)
-    if capability not in capabilities_of(membership):
-        return None
-    return membership
-
-
 def households_for_user(user: User | AnonymousUser, programme: Programme) -> QuerySet[Household]:
     """Households the user may see by name: none without VIEW_PARTICIPANT_NAMES."""
-    membership = _membership_with(user, programme, Capability.VIEW_PARTICIPANT_NAMES)
+    membership = membership_with(user, programme, Capability.VIEW_PARTICIPANT_NAMES)
     if membership is None:
         return Household.objects.none()
     households = Household.objects.filter(programme=programme).select_related("area")
@@ -58,7 +47,7 @@ def participants_for_user(
     user: User | AnonymousUser, programme: Programme
 ) -> QuerySet[Participant]:
     """Participants the user may see by name: none without VIEW_PARTICIPANT_NAMES."""
-    membership = _membership_with(user, programme, Capability.VIEW_PARTICIPANT_NAMES)
+    membership = membership_with(user, programme, Capability.VIEW_PARTICIPANT_NAMES)
     if membership is None:
         return Participant.objects.none()
     participants = Participant.objects.filter(household__programme=programme).select_related(

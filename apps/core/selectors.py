@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 from django.db.models import Model, Q, QuerySet
 
 from .models import MAX_ADMIN_LEVELS, AdminArea, Programme, ProgrammeMembership, Role
-from .permissions import AREA_SCOPED_ROLES, get_membership
+from .permissions import AREA_SCOPED_ROLES, Capability, capabilities_of, get_membership
 
 if TYPE_CHECKING:
     from django.contrib.auth.models import AnonymousUser
@@ -32,6 +32,17 @@ def area_subtree_q(areas: QuerySet[AdminArea] | list[AdminArea], *, field: str) 
     for depth in range(MAX_ADMIN_LEVELS):
         q |= Q(**{_lookup(field, depth): areas})
     return q
+
+
+def membership_with(
+    user: User | AnonymousUser, programme: Programme, capability: Capability
+) -> ProgrammeMembership | None:
+    """The user's membership if it grants `capability`, else None. For selectors that return
+    nothing (rather than raise) when access is missing."""
+    membership = get_membership(user, programme)
+    if capability not in capabilities_of(membership):
+        return None
+    return membership
 
 
 def scope_to_membership[M: Model](

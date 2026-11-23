@@ -81,3 +81,9 @@ def test_sequence_cannot_exceed_six_digits():
             year=2026,
             last_value=1_000_000,
         )
+
+
+@pytest.mark.parametrize("entity", list(CodeEntity))
+def test_every_record_type_gets_codes(programme, entity):
+    expected = f"{programme.code_prefix}-2026-000001"
+    assert next_code(programme=programme, entity=entity, on=DAY) == expected

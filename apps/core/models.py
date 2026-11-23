@@ -396,6 +396,8 @@ class CodeEntity(models.TextChoices):
 
     HOUSEHOLD = "household", _("Household")
     PARTICIPANT = "participant", _("Participant")
+    BUSINESS = "business", _("Business")
+    SAVINGS_GROUP = "savings_group", _("Savings group")
 
 
 class CodeSequence(BaseModel):

@@ -50,8 +50,8 @@ On Windows PowerShell: `$env:DJANGO_SETTINGS_MODULE = "config.settings.productio
 | `EXPORT_URI` | Yes (when exporting) | — | Lakehouse export | Phase 8 (not used yet) | Where Parquet files are written: `file:///app/exports` or `gs://bucket/prefix`. |
 | `EXPORT_PSEUDONYM_SECRET` | Yes (when exporting) | — | Lakehouse export | Phase 8 (not used yet) | HMAC secret for pseudonymous `participant_key`. Keep it stable; changing it changes every key. |
 | `SENTRY_DSN` | No | Empty (disabled) | Error monitoring | Phase 9 (not used yet) | Optional error-reporting endpoint. |
-| `DEMO_MODE` | No | `False` | `seed_demo`, login page | Phase 2 / Phase 7 (not used yet) | When `True`, `seed_demo` creates one demo user per role and the login page shows demo buttons. See [ADR 0007](adr/0007-demo-mode.md). Never enable on a real deployment. |
-| `DEMO_USER_PASSWORD` | Yes (when `DEMO_MODE=True`) | — | `seed_demo` | Phase 2 (not used yet) | Password given to the demo accounts. |
+| `DEMO_MODE` | No | `False` | `seed_demo`, login page | Phase 2 (`seed_demo`); login page Phase 7 | When `True`, `seed_demo` gives the demo accounts (one per role) a usable password; when `False` they are created without one and cannot sign in. From Phase 7 the login page also shows demo buttons. See [ADR 0007](adr/0007-demo-mode.md). Never enable on a real deployment. |
+| `DEMO_USER_PASSWORD` | Yes (when `DEMO_MODE=True`) | — | `seed_demo` | Phase 2 | Password given to the demo accounts. Must pass Django's password validators, or `seed_demo` stops with an error. |
 
 ### Production-only behaviour (not configurable by variables)
 

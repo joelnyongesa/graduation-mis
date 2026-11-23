@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Audit logging with `django-auditlog`: every model change is recorded with the signed-in user as actor.
+  `User` is audited without its password hash or last-login time.
+- `DEMO_MODE` and `DEMO_USER_PASSWORD` settings (ADR 0007).
+
 ## [0.1.0] - 2026-11-22
 
 Phase 1 — Foundation.

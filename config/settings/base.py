@@ -29,6 +29,9 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    # ArrayField form support (Programme.admin_level_names) in the admin.
+    "django.contrib.postgres",
+    "auditlog",
     "apps.core",
 ]
 
@@ -40,6 +43,8 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    # Records the signed-in user as the actor on audit log entries.
+    "auditlog.middleware.AuditlogMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
@@ -67,6 +72,11 @@ AUTH_USER_MODEL = "core.User"
 # Until the dashboard exists (Phase 7), sign-in happens in the Django admin.
 LOGIN_URL = "admin:login"
 LOGIN_REDIRECT_URL = "/admin/"
+
+# Demo mode (ADR 0007). When True, `seed_demo` gives the demo accounts DEMO_USER_PASSWORD so
+# they can sign in. Never enable on a real deployment.
+DEMO_MODE: bool = env.bool("DEMO_MODE", default=False)
+DEMO_USER_PASSWORD: str = env("DEMO_USER_PASSWORD", default="")
 
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},

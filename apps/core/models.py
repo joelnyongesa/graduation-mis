@@ -5,6 +5,7 @@ from __future__ import annotations
 import uuid
 from typing import Any, ClassVar
 
+from auditlog.registry import auditlog
 from django.contrib.auth.models import AbstractBaseUser, BaseUserManager, PermissionsMixin
 from django.db import models
 from django.db.models.functions import Lower
@@ -112,3 +113,8 @@ class User(AbstractBaseUser, PermissionsMixin, BaseModel):
     def clean(self) -> None:
         super().clean()
         self.email = UserManager.normalize_email(self.email)
+
+
+# Audit every change (SPEC.md §6). The password hash and login time are left out: the hash
+# must not be copied into the log, and last_login changes on every sign-in.
+auditlog.register(User, exclude_fields=["password", "last_login"])

@@ -29,3 +29,7 @@ APP_VERSION = "test"
 # collectstatic never runs in tests; let whitenoise look files up per request instead of
 # scanning STATIC_ROOT at start-up (which would warn that the folder is missing).
 WHITENOISE_AUTOREFRESH = True
+
+# Tests never inherit demo mode from the shell; tests that need it use override_settings.
+DEMO_MODE = False
+DEMO_USER_PASSWORD = ""

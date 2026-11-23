@@ -40,8 +40,8 @@ with missing data or no criteria, and where the record of graduation is kept.
 
 - Requires a new capability, `GRADUATE_HOUSEHOLD`, held by Programme Admins and M&E Officers. §7 has no
   row for graduation; this ADR adds it.
-- Locks the household row, evaluates again, and refuses a household that is not eligible or has already
-  graduated. Then sets every `enrolled` or `active` participant of the household to `graduated` (exited
+- Locks the household row, evaluates again, and refuses a household that is not eligible, has already
+  graduated, or has no enrolled or active participant left to graduate. Then sets every `enrolled` or `active` participant of the household to `graduated` (exited
   participants are left alone) and creates a `GraduationRecord`.
 - `GraduationRecord` (new model, not listed in §6): `household` (unique: a household graduates once),
   `triggered_by`, `graduated_at`, and `result`, a JSON snapshot of the evaluation with money stored as

@@ -1,7 +1,7 @@
 # Data protection
 
 This document maps the data-protection rules in SPEC.md §8 to the features that implement them. It
-describes the system as it stands in **Phase 3** and marks what is planned for later phases.
+describes the system as it stands in **Phase 4** and marks what is planned for later phases.
 
 The system is designed to follow the principles of the Kenya Data Protection Act, 2019: consent, data
 minimisation, role-limited access, an audit trail, and anonymisation on exit.
@@ -13,11 +13,11 @@ law.
 
 ## Principles and features
 
-| Rule (SPEC.md §8) | Principle served | What exists (Phase 3) | Planned |
+| Rule (SPEC.md §8) | Principle served | What exists (Phase 4) | Planned |
 |---|---|---|---|
 | 1. Synthetic data only | Lawful processing; no real people's data in a demo | `seed_demo` generates fictional people with Faker. Only top-level region names are real places. Test factories use `example.org` emails. | — |
-| 2. Minimisation | Data minimisation (TODO(verify)) | Models hold only the fields listed in SPEC.md §6. Identity data (national ID, phone) is kept in a separate `ParticipantIdentity` table. Adding a personal-data field requires an ADR and an update to this document. | — |
-| 3. No PII in logs | Confidentiality, security of processing (TODO(verify)) | Services log codes and UUIDs only, never names, national IDs or phone numbers; a test checks the enrolment log. | Phase 8: a logging filter that redacts known PII keys, with a test. |
+| 2. Minimisation | Data minimisation (TODO(verify)) | Models hold only the fields listed in SPEC.md §6. Identity data (national ID, phone) is kept in a separate `ParticipantIdentity` table. Adding a personal-data field requires an ADR and an update to this document. Phase 4 adds no personal-data fields (see [Livelihoods, surveys and graduation](#livelihoods-surveys-and-graduation)). | — |
+| 3. No PII in logs | Confidentiality, security of processing (TODO(verify)) | Services log codes and UUIDs only, never names, national IDs or phone numbers; tests check the enrolment log and the graduation log. | Phase 8: a logging filter that redacts known PII keys, with a test. |
 | 4. No PII in URLs | Confidentiality | Admin URLs use UUIDs. | Phase 5 and 7: API and dashboard URLs use UUIDs or codes only. |
 | 5. Exports exclude identity fields | Pseudonymisation, minimisation (TODO(verify)) | — | Phase 8: the lakehouse export uses a pseudonymous `participant_key` (HMAC-SHA256) and never exports names, national IDs or phone numbers. |
 | 6. Audit | Accountability (TODO(verify)) | `django-auditlog` records every change to every model, with the signed-in user as actor. `User` entries leave out the password hash. Participant names, national IDs and phone numbers appear only as `[redacted]`, so the log never holds a copy that anonymisation would miss. The `CodeSequence` counter is not audited (ADR 0009). Revealing a full national ID or phone number is logged as an explicit `access` entry naming the user, the participant and the field, never the value (see [Identity data and access](#identity-data-and-access)). | — |
@@ -56,7 +56,7 @@ TODO(verify): which consent methods and what consent content are acceptable unde
   `django-auditlog` entry with action `access`, naming the user, the participant and the field
   (`national_id` or `phone_number`). The entry **never holds the value**. The field to reveal is looked up
   in a fixed list in code, never taken from the request as an attribute name.
-- In Phase 3 there is no screen with a "reveal" button yet. It arrives with the views in Phases 5 and 7.
+- As of Phase 4 there is no screen with a "reveal" button yet. It arrives with the views in Phases 5 and 7.
 
 ## Role-limited access
 
@@ -88,15 +88,34 @@ ADR.
   is deferred to Phase 7, when dashboard filters are built (for example, fixed filter combinations for
   Government Viewers, or rounding). ADR 0011 will be updated then.
 - Money totals per group (savings, disbursements) will be suppressed by the group's participant count when
-  those aggregates are built (Phases 4 and 7).
+  those aggregates are built (Phase 7). Phase 4 adds no aggregates.
 
 TODO(verify): whether this level of suppression is sufficient under the Act and any official guidance on
 it.
 
-### Limits in Phase 3
+### Limits in Phase 4
 
 The permission layer exists, but no API or dashboard views use it yet. Until Phases 5 and 7, the Django
 admin is the only interface, and it is for superusers.
+
+## Livelihoods, surveys and graduation
+
+Phase 4 adds businesses, disbursements, savings groups, mentor visits, outcome surveys and graduation. It
+adds **no new personal-data fields**.
+
+- **Businesses and savings groups** refer to participants by link only (owners, members). Names stay in
+  `Participant`. Field Mentors see a business only when an owner's household is in their areas
+  ([ADR 0012](adr/0012-graduation-engine-and-record.md)).
+- **Outcome surveys** hold household-level figures: monthly income, monthly savings, asset value, food
+  security and whether children are in school. They name no person.
+- **Graduation records** hold the household reference, the user who triggered the graduation, the time and
+  a snapshot of the criteria results. They hold no personal data beyond the household reference.
+- **Mentor-visit notes** are free text, so they could hold anything a mentor types. Guidance: **mentors
+  should not write names, national ID numbers or phone numbers in visit notes**; refer to the business code
+  instead. The system does not enforce this yet.
+  TODO(Phase 8): decide how notes are handled by anonymisation and the export (for example, leave notes out
+  of the export, or clear them when a business's owners are anonymised).
+- All new models are audit-logged. Services log codes and UUIDs only.
 
 ## Demo accounts
 

@@ -6,7 +6,7 @@ Graduation MIS records the delivery of a poverty-graduation programme (enrolment
 savings groups) and measures household progress against configurable graduation criteria. It must be simple
 enough for a government ICT team with moderate Django skills to deploy, run and support.
 
-This document describes the system as it stands in **Phase 3** and marks what is planned for later phases.
+This document describes the system as it stands in **Phase 4** and marks what is planned for later phases.
 
 ## System context
 
@@ -46,8 +46,8 @@ flowchart LR
     Export -->|writes Parquet| Lake
 ```
 
-In Phase 3 the Django admin, `/healthz`, PostgreSQL, the `seed_demo` command and the permission layer
-(no views yet) exist. The API (Phase 5),
+In Phase 4 the Django admin, `/healthz`, PostgreSQL, the `seed_demo` command, the permission layer and the
+livelihoods and monitoring domain with the graduation engine exist (no views yet). The API (Phase 5),
 Kobo ingestion (Phase 6), dashboard (Phase 7) and export (Phase 8) are planned.
 
 ## Modular monolith
@@ -59,8 +59,8 @@ boundaries. See [ADR 0001](adr/0001-modular-monolith.md).
 |---|---|---|
 | `core` | `User`, `TimeStampedModel`, `BaseModel`, health check; `Programme` (configuration), `AdminArea` (geography tree), `ProgrammeMembership` (roles), `CodeSequence` (human-readable codes); eligibility-questions validation; `seed_demo`. Permission layer: `permissions.py` (capability matrix), `selectors.py` (area-subtree scoping), `masking.py` (identity masking), `suppression.py` (small-number suppression) | **Exists (Phases 1–3)** |
 | `participants` | `Cohort`, `Household`, `Participant`, `ParticipantIdentity`, `ConsentRecord`; household registration with eligibility scoring; enrolment with consent; scoped selectors (`households_for_user`, `participants_for_user`, masked identity, participant counts); audited `reveal_identity` | **Exists (Phases 2–3)** |
-| `livelihoods` | `Business`, `Disbursement`, `SavingsGroup`, memberships, `SavingsEntry` | Planned, Phase 4 |
-| `monitoring` | `MentorVisit`, `OutcomeSurvey`, `GraduationCriterion`, graduation engine | Planned, Phase 4 |
+| `livelihoods` | `Business` (1 to 3 owners via `BusinessOwner`), `Disbursement` (numbered tranches; recorded, never paid), `SavingsGroup`, `SavingsGroupMembership` (open while `left_on` is empty), `SavingsEntry`; services to register a business, set its status, record a disbursement, form a group, add and remove members, and record savings entries; scoped selectors (`businesses_for_user`, `disbursements_for_user`, `savings_groups_for_user`) | **Exists (Phase 4)** |
+| `monitoring` | `OutcomeSurvey`, `GraduationCriterion` (configuration, edited in the admin), `MentorVisit` (fixed checklist), `GraduationRecord`; services `record_outcome_survey`, `record_mentor_visit`; graduation engine in `graduation.py` (`evaluate_household`, `graduate_household`; see [GRADUATION.md](GRADUATION.md) and [ADR 0012](adr/0012-graduation-engine-and-record.md)); scoped selectors (`mentor_visits_for_user`, `outcome_surveys_for_user`, `graduation_result_for_user`) | **Exists (Phase 4)** |
 | `integrations/kobo` | Webhook, `RawSubmission`, `FormMapping`, processors | Planned, Phase 6 |
 | `integrations/export` | Lakehouse export, data contracts | Planned, Phase 8 |
 | `api` | v1 routers, serializers, viewsets (thin) | Planned, Phase 5 |
@@ -142,6 +142,12 @@ flowchart TD
    `core.selectors.area_subtree_q` builds this as one query with one `OR` per tree level (at most six); there
    is no extra column to keep in sync. A record outside the user's scope is simply not returned, so views can
    answer 404 rather than 403.
+   - **Businesses have no area of their own.** A business is in a Field Mentor's scope if **any owner's
+     household** lies in the mentor's area subtree (`owners__household__area`). Disbursements and mentor
+     visits follow their business. A business whose owners live in two areas is visible to the mentors of
+     both. `monitoring.services.business_in_mentor_scope` applies the same rule before a mentor may record a
+     visit. Savings groups do have an area and are scoped by it. See
+     [ADR 0012](adr/0012-graduation-engine-and-record.md).
 3. **How much detail?**
    - **Masking.** `core.masking.mask_value` shows only the last three characters of a national ID or phone
      number (`•••••123`); a value of three characters or fewer is hidden completely (`•••`).

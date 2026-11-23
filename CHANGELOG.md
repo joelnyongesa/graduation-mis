@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- `Faker` is now a runtime dependency, so `seed_demo` can run in the production image (ADR 0007).
+
 ## [0.2.0] - 2026-11-23
 
 Phase 2 — Core domain and configuration.

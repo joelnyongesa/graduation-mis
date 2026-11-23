@@ -35,6 +35,8 @@ listed in the README in Phase 9.
 - Demo accounts could be abused (for example, filling the database). Nightly reset limits the damage.
 - If `DEMO_MODE=True` is set by mistake on a real deployment, known credentials would exist. Deployment
   docs and checks must make this hard to do by accident.
+- `seed_demo` must run inside the production image for the nightly reset, so `Faker` is a runtime
+  dependency, not a dev-only one. It adds a few MB to the image and is imported only by `apps/core/demo.py`.
 
 ## Alternatives considered
 

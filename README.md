@@ -11,8 +11,8 @@ configuration.
 > as any real organisation. It uses **synthetic (fake) data only**. Do not load real personal data into it.
 
 **Status:** Phase 5 — API v1. Programmes, geography, participants and consent, permissions, livelihoods,
-monitoring with the graduation engine, a read-only REST API and Kobo/ODK ingestion exist. The dashboard and
-the export come in later phases. See [CHANGELOG.md](CHANGELOG.md).
+monitoring with the graduation engine, a read-only REST API, Kobo/ODK ingestion and the web dashboard exist. The export and deployment come
+in later phases. See [CHANGELOG.md](CHANGELOG.md).
 
 ---
 
@@ -129,7 +129,8 @@ graduation-mis/
 │   ├── livelihoods/     # businesses, disbursements, savings groups
 │   ├── monitoring/      # mentor visits, surveys, graduation criteria and engine
 │   ├── integrations/kobo/ # Kobo/ODK webhook, raw submissions, form mappings
-│   └── api/             # read-only REST API v1, API keys
+│   ├── api/             # read-only REST API v1, API keys
+│   └── dashboard/       # server-rendered pages (HTMX, Pico CSS, Chart.js)
 ├── templates/
 ├── static/vendor/       # vendored front-end assets (no CDNs)
 ├── docs/                # architecture, configuration, ADRs (more in later phases)
@@ -142,7 +143,7 @@ graduation-mis/
 └── .env.example
 ```
 
-Planned apps (`integrations`, `dashboard`) are added in their phases. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+The lakehouse export (`integrations/export`) arrives in Phase 8. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ---
 
@@ -176,7 +177,8 @@ Deployment, runbook and data-protection documents arrive in later phases (8 and 
 
 ## Screenshots
 
-Coming in Phase 7.
+Sign in at http://localhost:8000/ (with `DEMO_MODE=True`, use the demo buttons). Screenshots are added
+with the demo deployment in Phase 9.
 
 ## Demo
 

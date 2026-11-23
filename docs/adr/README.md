@@ -40,3 +40,4 @@ Each ADR has these sections, in this order:
 | [0012](0012-graduation-engine-and-record.md) | Graduation engine and graduation record | Accepted |
 | [0013](0013-api-v1.md) | API v1: read-only, one programme per request, no names | Accepted |
 | [0014](0014-kobo-ingestion.md) | Kobo/ODK ingestion: store first, process once, explain every rejection | Accepted |
+| [0015](0015-dashboard.md) | Dashboard: server-rendered pages, one capability per view | Accepted |

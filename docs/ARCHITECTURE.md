@@ -48,7 +48,7 @@ flowchart LR
 
 In Phase 5 the Django admin, `/healthz`, PostgreSQL, the `seed_demo` command, the permission layer, the
 livelihoods and monitoring domain with the graduation engine, and the read-only REST API (`/api/v1/`, ADR 0013)
-exist, as does Kobo/ODK ingestion (Phase 6). The dashboard (Phase 7) and export (Phase 8) are planned.
+exist, as do Kobo/ODK ingestion (Phase 6) and the dashboard (Phase 7). The export (Phase 8) is planned.
 
 ## Modular monolith
 
@@ -64,7 +64,7 @@ boundaries. See [ADR 0001](adr/0001-modular-monolith.md).
 | `integrations/kobo` | Webhook, `RawSubmission`, `FormMapping`, processors | Phase 6 (ADR 0014) |
 | `integrations/export` | Lakehouse export, data contracts | Planned, Phase 8 |
 | `api` | v1 routers, serializers, viewsets (thin), API keys, access, errors, throttling | Phase 5 (ADR 0013) |
-| `dashboard` | Server-rendered HTMX views and templates | Planned, Phase 7 |
+| `dashboard` | Server-rendered HTMX views and templates | Phase 7 (ADR 0015) |
 
 ### Layering rule
 
@@ -162,11 +162,12 @@ flowchart TD
 
 Templates and serializers never decide access. The API (Phase 5) checks access in `apps/api/access.py`
 (`READ_API`, programme-wide roles only, or a programme-bound API key) before its selectors run (ADR 0013).
-Dashboard views (Phase 7) will call `require()` and the `*_for_user` selectors.
+Dashboard views (Phase 7) call `dashboard.access.access()` (one capability per view) and the `*_for_user`
+selectors (ADR 0015).
 
 ## Request flow
 
-### Web request (admin now; dashboard from Phase 7)
+### Web request (dashboard and admin)
 
 1. The browser sends an HTTPS request. In production, Cloud Run terminates TLS and forwards the request
    with `X-Forwarded-Proto: https`; Django trusts this header (`SECURE_PROXY_SSL_HEADER`).
@@ -174,7 +175,9 @@ Dashboard views (Phase 7) will call `require()` and the `*_for_user` selectors.
 3. Middleware runs: security (HTTPS redirect, HSTS), whitenoise (static files), sessions, CSRF,
    authentication, and the audit log middleware (records the signed-in user as the actor of any change).
 4. The URL router (`config/urls.py`) selects the view.
-5. The view checks permissions, calls a selector or service, and renders a template.
+5. The view checks permissions, calls a selector or service, and renders a template. For the dashboard, an
+   HTMX request (`HX-Request` header) gets only the changed fragment, for example a filtered table; any
+   other request gets the full page, so every page reads without JavaScript.
 6. Logs go to stdout (JSON in production). Logs carry IDs and codes, never personal data.
 
 ### Health check (`GET /healthz`)

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-11-23
+
+Phase 2 — Core domain and configuration.
+
 ### Added
 
 - Audit logging with `django-auditlog`: every model change is recorded with the signed-in user as actor.
@@ -78,5 +82,6 @@ Phase 1 — Foundation.
   template.
 
 <!-- TODO: replace OWNER with the GitHub account once the repository is published. -->
-[Unreleased]: https://github.com/OWNER/graduation-mis/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/OWNER/graduation-mis/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/OWNER/graduation-mis/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/OWNER/graduation-mis/releases/tag/v0.1.0

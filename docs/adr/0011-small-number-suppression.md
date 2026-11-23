@@ -31,8 +31,9 @@ Government Viewer sees:
 2. **Total.** The total is hidden when it is from 1 to 4.
 3. **Secondary suppression.** If the total is shown and exactly one group is hidden, the smallest
    non-zero group that is still shown is hidden too (ties broken alphabetically by label, so the output
-   is always the same). If no other non-zero group exists, the total is hidden instead. After this, no
-   hidden value can be recovered from the total and the shown values within one table.
+   is always the same). Such a group always exists: if every other group were 0, the total would equal
+   the hidden count and rule 2 would already hide it. After this, no hidden value can be recovered from
+   the total and the shown values within one table.
 
 Programme Admins and M&E Officers see exact figures; Field Mentors see exact figures for their own areas
 (they can already see names there). Suppression is applied only for aggregate-only roles.

@@ -7,6 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-11-23
+
+Phase 6 — Kobo/ODK ingestion.
+
+### Added
+
+- Webhook `POST /api/v1/integrations/kobo/<form_slug>/` for household enrolments, mentor visits and
+  outcome surveys, authenticated by a per-form `X-Ingest-Token` (ADR 0014).
+- `FormMapping` (programme, slug, form type, field map validated against each programme's own
+  eligibility questions) and `RawSubmission`, stored before any processing.
+- Idempotency: a repeated submission UUID answers 200 `duplicate` and creates nothing (database
+  constraint on source + UUID).
+- Bad data is rejected with 422, the per-field error is stored, and every write rolls back.
+- `manage.py reprocess_submissions --status rejected [--form <slug>]` and an admin action;
+  `manage.py rotate_ingest_token --form <slug>`.
+- Support admin for raw submissions: status, form and error filters; payload values hidden.
+- Synthetic sample payloads in `tests/fixtures/kobo/`.
+
+### Security
+
+- Ingest tokens are stored as SHA-256 hashes and compared in constant time.
+- Names, national ID and phone in processed enrolment payloads are replaced with `[redacted]`.
+
 ## [0.5.0] - 2026-11-23
 
 Phase 5 — API v1.

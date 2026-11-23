@@ -10,7 +10,7 @@ from typing import Any
 from django.contrib import admin
 from django.http import HttpRequest
 
-from .models import GraduationCriterion, MentorVisit, OutcomeSurvey
+from .models import GraduationCriterion, GraduationRecord, MentorVisit, OutcomeSurvey
 
 
 @admin.register(OutcomeSurvey)
@@ -54,6 +54,25 @@ class MentorVisitAdmin(admin.ModelAdmin):  # type: ignore[type-arg]
     list_select_related = ("business", "mentor")
     search_fields = ("business__code",)
     date_hierarchy = "visited_on"
+
+    def has_add_permission(self, request: HttpRequest) -> bool:
+        return False
+
+    def has_change_permission(self, request: HttpRequest, obj: Any = None) -> bool:
+        return False
+
+    def has_delete_permission(self, request: HttpRequest, obj: Any = None) -> bool:
+        return False
+
+
+@admin.register(GraduationRecord)
+class GraduationRecordAdmin(admin.ModelAdmin):  # type: ignore[type-arg]
+    """Read-only: graduations are made by `graduation.graduate_household`."""
+
+    list_display = ("household", "graduated_at", "triggered_by")
+    list_filter = ("household__programme",)
+    list_select_related = ("household", "triggered_by")
+    search_fields = ("household__code",)
 
     def has_add_permission(self, request: HttpRequest) -> bool:
         return False

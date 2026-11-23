@@ -245,6 +245,38 @@ class MentorVisit(BaseModel):
         return f"{self.business.code} {self.visited_on.isoformat()}"
 
 
+class GraduationRecord(BaseModel):
+    """A household's graduation: who triggered it, when, and the evidence (ADR 0012).
+
+    Created only by `graduation.graduate_household`. `result` is a JSON snapshot of the
+    evaluation at that moment, with money as strings.
+    """
+
+    household = models.OneToOneField(
+        Household,
+        on_delete=models.PROTECT,
+        related_name="graduation_record",
+        verbose_name=_("household"),
+    )
+    triggered_by = models.ForeignKey(
+        User,
+        on_delete=models.PROTECT,
+        related_name="graduations_triggered",
+        verbose_name=_("triggered by"),
+    )
+    graduated_at = models.DateTimeField(_("graduated at"))
+    result = models.JSONField(_("result"))
+
+    class Meta:
+        verbose_name = _("graduation record")
+        verbose_name_plural = _("graduation records")
+        ordering = ["-graduated_at"]
+
+    def __str__(self) -> str:
+        return f"{self.household.code} graduated"
+
+
 auditlog.register(OutcomeSurvey)
 auditlog.register(GraduationCriterion)
 auditlog.register(MentorVisit)
+auditlog.register(GraduationRecord)

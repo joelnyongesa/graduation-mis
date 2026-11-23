@@ -34,6 +34,8 @@ INSTALLED_APPS = [
     "auditlog",
     "apps.core",
     "apps.participants",
+    "apps.livelihoods",
+    "apps.monitoring",
 ]
 
 MIDDLEWARE = [

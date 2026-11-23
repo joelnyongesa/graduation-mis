@@ -38,3 +38,4 @@ Each ADR has these sections, in this order:
 | [0010](0010-role-based-permissions.md) | Role-based permissions: capability matrix and scoping | Accepted |
 | [0011](0011-small-number-suppression.md) | Small-number suppression for Government Viewers | Accepted |
 | [0012](0012-graduation-engine-and-record.md) | Graduation engine and graduation record | Accepted |
+| [0013](0013-api-v1.md) | API v1: read-only, one programme per request, no names | Accepted |

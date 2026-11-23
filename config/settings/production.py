@@ -34,3 +34,6 @@ STORAGES = {
 
 # --- Logs: one JSON object per line on stdout (read by Cloud Logging or `docker logs`).
 LOGGING["handlers"]["console"]["formatter"] = "json"
+
+# --- API docs: the OpenAPI schema and Swagger UI are for authenticated clients only (§9).
+SPECTACULAR_SETTINGS["SERVE_PERMISSIONS"] = ["apps.api.access.IsApiClient"]

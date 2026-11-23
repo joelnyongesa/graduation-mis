@@ -32,10 +32,16 @@ INSTALLED_APPS = [
     # ArrayField form support (Programme.admin_level_names) in the admin.
     "django.contrib.postgres",
     "auditlog",
+    "rest_framework",
+    # Supplies the API key base model; its own unscoped APIKey is hidden from the admin (ADR 0013).
+    "rest_framework_api_key",
+    "django_filters",
+    "drf_spectacular",
     "apps.core",
     "apps.participants",
     "apps.livelihoods",
     "apps.monitoring",
+    "apps.api",
 ]
 
 MIDDLEWARE = [
@@ -132,3 +138,37 @@ def database_config(url: str) -> dict[str, Any]:
     config["CONN_MAX_AGE"] = DB_CONN_MAX_AGE
     config["CONN_HEALTH_CHECKS"] = DB_CONN_HEALTH_CHECKS
     return config
+
+
+# --- API v1 (SPEC.md §9, ADR 0013). Read-only; every view declares its own permission.
+API_THROTTLE_RATE: str = env("API_THROTTLE_RATE", default="120/min")
+
+REST_FRAMEWORK: dict[str, Any] = {
+    "DEFAULT_AUTHENTICATION_CLASSES": [
+        # First, so an unauthenticated request gets 401 with "WWW-Authenticate: Api-Key".
+        "apps.api.authentication.ApiKeyAuthentication",
+        "rest_framework.authentication.SessionAuthentication",
+    ],
+    # Deny by default: a view that forgets to declare permissions serves nothing.
+    "DEFAULT_PERMISSION_CLASSES": ["apps.api.access.DenyAll"],
+    "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
+    "DEFAULT_VERSIONING_CLASS": "rest_framework.versioning.URLPathVersioning",
+    "ALLOWED_VERSIONS": ["v1"],
+    "DEFAULT_PAGINATION_CLASS": "apps.api.pagination.StandardPagination",
+    "DEFAULT_FILTER_BACKENDS": ["django_filters.rest_framework.DjangoFilterBackend"],
+    "DEFAULT_THROTTLE_CLASSES": ["apps.api.throttling.ClientRateThrottle"],
+    "DEFAULT_THROTTLE_RATES": {"client": API_THROTTLE_RATE},
+    "EXCEPTION_HANDLER": "apps.api.errors.exception_handler",
+    "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
+}
+
+SPECTACULAR_SETTINGS: dict[str, Any] = {
+    "TITLE": "Graduation MIS API",
+    "DESCRIPTION": "Read-only API v1. Synthetic demo data only. See docs/adr/0013-api-v1.md.",
+    "VERSION": "1",
+    "SERVE_INCLUDE_SCHEMA": False,
+    # Vendored copies under static/vendor/swagger-ui/; no CDN (SPEC.md §4).
+    "SWAGGER_UI_DIST": "/" + STATIC_URL + "vendor/swagger-ui",
+    "SWAGGER_UI_FAVICON_HREF": "/" + STATIC_URL + "vendor/swagger-ui/favicon-32x32.png",
+    "SCHEMA_PATH_PREFIX": r"/api/v1",
+}

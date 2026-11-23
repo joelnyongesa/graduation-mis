@@ -490,7 +490,7 @@ Work strictly in order. Each phase ends with `make check` passing, docs updated 
 | `make lint` | `ruff check` + `ruff format --check` |
 | `make fmt` | `ruff format` + `ruff check --fix` |
 | `make type` | `mypy` |
-| `make check` | `lint` + `type` + `makemigrations --check` + `test` |
+| `make check` | `uv lock --check` + `lint` + `type` + `makemigrations --check` + `test` |
 | `make export DATE=YYYY-MM-DD` | Run the lakehouse export locally |
 | `make shell` | Django shell in the app container |
 

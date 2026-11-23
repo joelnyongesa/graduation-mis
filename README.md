@@ -81,12 +81,13 @@ Checks run on your host machine (not in the container) against the Compose Postg
 ```sh
 uv sync          # install dependencies into .venv
 make db          # start only Postgres (or: docker compose up -d db)
-make check       # lint + type-check + migrations check + tests
+make check       # lockfile check + lint + type-check + migrations check + tests
 ```
 
 Raw equivalents of `make check`:
 
 ```sh
+uv lock --check
 uv run ruff check .
 uv run ruff format --check .
 uv run mypy .
@@ -111,8 +112,8 @@ docker compose --profile tools run --rm --build tools make check
 ```
 
 Run `make help` to list every target. Targets: `help`, `up`, `down`, `logs`, `db`, `migrate`,
-`superuser`, `seed`, `shell`, `test`, `cov`, `lint`, `fmt`, `type`, `migrations-check`, `check`,
-`check-docker`. `export` arrives in Phase 8.
+`superuser`, `seed`, `shell`, `test`, `cov`, `lint`, `fmt`, `type`, `migrations-check`,
+`lock-check`, `check`, `check-docker`. `export` arrives in Phase 8.
 
 ---
 

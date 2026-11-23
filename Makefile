@@ -8,7 +8,7 @@ RUN ?= uv run
 
 .DEFAULT_GOAL := help
 
-.PHONY: help up down logs db migrate superuser seed shell test cov lint fmt type migrations-check check check-docker
+.PHONY: help up down logs db migrate superuser seed shell test cov lint fmt type migrations-check lock-check check check-docker
 
 help:
 	@echo Usage: make TARGET
@@ -74,7 +74,12 @@ type:
 migrations-check:
 	$(RUN) python manage.py makemigrations --check --dry-run --settings=config.settings.test
 
-check: lint type migrations-check test
+# Fails if uv.lock is out of date with pyproject.toml. UV_FROZEN=0 because the tools image sets
+# UV_FROZEN=1, which would otherwise turn this into a syntax-only check that always passes.
+lock-check:
+	UV_FROZEN=0 uv lock --check
+
+check: lock-check lint type migrations-check test
 
 # The tools container sets RUN to empty, so the same recipes call the tools directly.
 check-docker:

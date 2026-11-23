@@ -48,7 +48,10 @@ jobs:
       # Installs the Python version named in .python-version (3.12).
       - run: uv python install
 
-      # --frozen: fail if uv.lock does not match pyproject.toml.
+      # --frozen installs exactly what uv.lock says, but does not notice a stale lock; this does.
+      - name: Lockfile is up to date
+        run: uv lock --check
+
       - run: uv sync --frozen
 
       - name: Lint

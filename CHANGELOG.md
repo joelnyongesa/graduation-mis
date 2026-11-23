@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - `Faker` is now a runtime dependency, so `seed_demo` can run in the production image (ADR 0007).
+- `make check` and CI now fail when `uv.lock` is out of date with `pyproject.toml` (`make lock-check`).
 
 ## [0.2.0] - 2026-11-23
 

@@ -1,4 +1,4 @@
-"""Django admin for outcome surveys and graduation criteria.
+"""Django admin for outcome surveys, graduation criteria and mentor visits.
 
 Surveys are created only by `services.record_outcome_survey` (and later Kobo ingestion), so
 the admin shows them read-only. Graduation criteria are programme configuration, edited here
@@ -10,7 +10,7 @@ from typing import Any
 from django.contrib import admin
 from django.http import HttpRequest
 
-from .models import GraduationCriterion, OutcomeSurvey
+from .models import GraduationCriterion, MentorVisit, OutcomeSurvey
 
 
 @admin.register(OutcomeSurvey)
@@ -39,3 +39,27 @@ class GraduationCriterionAdmin(admin.ModelAdmin):  # type: ignore[type-arg]
     list_select_related = ("programme",)
     fields = ("programme", "metric", "operator", "value", "is_active", "created_at", "updated_at")
     readonly_fields = ("created_at", "updated_at")
+
+    def has_delete_permission(self, request: HttpRequest, obj: Any = None) -> bool:
+        # Untick "active" instead: past graduation records refer to the criteria they used.
+        return False
+
+
+@admin.register(MentorVisit)
+class MentorVisitAdmin(admin.ModelAdmin):  # type: ignore[type-arg]
+    """Read-only: visits are recorded by field mentors through `services.record_mentor_visit`."""
+
+    list_display = ("business", "visited_on", "mentor")
+    list_filter = ("business__programme",)
+    list_select_related = ("business", "mentor")
+    search_fields = ("business__code",)
+    date_hierarchy = "visited_on"
+
+    def has_add_permission(self, request: HttpRequest) -> bool:
+        return False
+
+    def has_change_permission(self, request: HttpRequest, obj: Any = None) -> bool:
+        return False
+
+    def has_delete_permission(self, request: HttpRequest, obj: Any = None) -> bool:
+        return False

@@ -1,4 +1,4 @@
-"""Monitoring domain: outcome surveys and graduation criteria (SPEC.md §6.4).
+"""Monitoring domain: outcome surveys, graduation criteria and mentor visits (SPEC.md §6.4).
 
 Single-row rules are database constraints; rules that need the current date or other rows are
 checked in the services (ADR 0008).
@@ -15,7 +15,8 @@ from django.db import models
 from django.db.models import Q
 from django.utils.translation import gettext_lazy as _
 
-from apps.core.models import BaseModel, FieldErrors, Programme
+from apps.core.models import BaseModel, FieldErrors, Programme, User
+from apps.livelihoods.models import Business
 from apps.participants.models import Household
 
 NOT_NEGATIVE = [MinValueValidator(Decimal("0"))]
@@ -202,5 +203,48 @@ class GraduationCriterion(BaseModel):
             raise ValidationError(errors)
 
 
+# The mentor-visit checklist: fixed yes/no questions, defined in code (SPEC.md §6.4).
+CHECKLIST_ITEMS: tuple[str, ...] = (
+    "business_operating",
+    "records_up_to_date",
+    "stock_available",
+    "saved_since_last_visit",
+)
+
+
+class MentorVisit(BaseModel):
+    """A field mentor's visit to a business. Recorded only by `services.record_mentor_visit`."""
+
+    business = models.ForeignKey(
+        Business,
+        on_delete=models.PROTECT,
+        related_name="mentor_visits",
+        verbose_name=_("business"),
+    )
+    mentor = models.ForeignKey(
+        User,
+        on_delete=models.PROTECT,
+        related_name="mentor_visits",
+        verbose_name=_("mentor"),
+    )
+    visited_on = models.DateField(_("visited on"))
+    checklist = models.JSONField(_("checklist"))
+    notes = models.TextField(_("notes"), blank=True)
+
+    class Meta:
+        verbose_name = _("mentor visit")
+        verbose_name_plural = _("mentor visits")
+        ordering = ["-visited_on"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["business", "visited_on"], name="monitoring_mentorvisit_one_per_day"
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.business.code} {self.visited_on.isoformat()}"
+
+
 auditlog.register(OutcomeSurvey)
 auditlog.register(GraduationCriterion)
+auditlog.register(MentorVisit)

@@ -1,0 +1,37 @@
+/* Raw submissions (wireframes 11, M12). Builds on app.css tokens. */
+.sup-form{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0}
+.sup-form label{font-size:13px;font-weight:600}
+.sup-form select{width:auto}
+.sup-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.sup-summary .sum{align-items:center}
+.sup-summary .sum.crit{border-color:var(--crit-line)}
+.sup-summary .sum.crit strong{color:var(--crit)}
+.sup-split{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}
+.sup-list{flex:999 1 520px;min-width:0;overflow-x:auto;border:1px solid var(--border);border-radius:16px;background:var(--surface)}
+.sup-list table{width:100%;border-collapse:collapse;font-size:14px}
+.sup-list th{text-align:left;font-weight:600;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.04em;padding:12px 14px;background:var(--surface3);border-bottom:1px solid var(--border);white-space:nowrap}
+.sup-list td{padding:0;border-bottom:1px solid var(--line);white-space:nowrap}
+.sup-list tbody tr:last-child td{border-bottom:0}
+.sup-list td a{display:block;padding:13px 14px;color:var(--text);text-decoration:none}
+.sup-list td a:focus-visible{outline:3px solid var(--focus);outline-offset:-3px}
+.sup-list tbody tr{transition:background .15s}.sup-list tbody tr:hover{background:var(--hover)}
+.sup-list tr.sel{background:var(--primary-soft)}
+.sup-list .mono,.sup-detail .mono{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:12.5px}
+.sup-detail{flex:1 1 360px;min-width:0;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:20px;animation:sup-slide .35s var(--ease) both}
+.sup-detail h2{font-size:17px}
+.sup-detail dl.kv{grid-template-columns:120px 1fr;gap:8px 12px;margin:14px 0;font-size:13px}
+.sup-detail dl.kv dd{word-break:break-all;font-weight:400}
+.sup-err{background:var(--crit-soft);border:1px solid var(--crit-line);border-radius:12px;padding:12px 14px;font-size:14px;color:var(--crit-ink)}
+.sup-detail pre{margin:0;background:var(--code-bg);color:var(--code);border-radius:12px;padding:14px;overflow:auto;font-family:"JetBrains Mono",ui-monospace,monospace;font-size:12.5px;line-height:1.6;max-height:260px}
+.sup-actions{display:flex;gap:8px;margin:14px 0;flex-wrap:wrap}
+.sup-actions form{margin:0}
+.sup-chips{margin:0}
+@keyframes sup-slide{from{opacity:0;transform:translateX(12px)}to{opacity:1;transform:none}}
+@media (max-width:640px){
+  .sup-detail{padding:16px}
+  .sup-detail dl.kv{grid-template-columns:1fr auto}
+  .sup-detail dl.kv dd{text-align:right}
+  .sup-kpis{display:grid}
+  .sup-kpis .crit{border-color:var(--crit-line)}
+  .sup-kpis .crit .k-value{color:var(--crit)}
+}

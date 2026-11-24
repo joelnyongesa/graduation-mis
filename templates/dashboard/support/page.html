@@ -1,0 +1,67 @@
+{% extends "layouts/app.html" %}
+{% load i18n static %}
+{% block head %}<link rel="stylesheet" href="{% static 'css/pages/support.css' %}">{% endblock %}
+{% block crumb %}{% translate "Support · Programme Admin only" %}{% endblock %}
+{% block phone_eyebrow %}{% translate "Support · Programme Admin only" %}{% endblock %}
+{% block actions %}
+<form method="get" class="sup-form" action="">
+  <label for="form">{% translate "Form" %}</label>
+  <select id="form" name="form" onchange="this.form.submit()">
+    <option value="">{% translate "All forms" %}</option>
+    {% for slug in forms %}<option value="{{ slug }}"{% if slug == form %} selected{% endif %}>{{ slug }}</option>{% endfor %}
+  </select>
+  {% if status %}<input type="hidden" name="status" value="{{ status }}">{% endif %}
+  <noscript><button class="btn sm" type="submit">{% translate "Show" %}</button></noscript>
+</form>
+{% endblock %}
+{% block content %}
+<div class="content tight">
+  <nav class="sup-summary desk-only" aria-label="{% translate 'Status, last 7 days' %}">
+    <a class="sum{% if status == 'processed' %} on{% endif %}" href="{% querystring status='processed' submission=None reprocessed=None page=None %}"><span>{% translate "Processed" %}</span><strong>{{ summary.processed }}</strong></a>
+    <a class="sum{% if status == 'duplicate' %} on{% endif %}" href="{% querystring status='duplicate' submission=None reprocessed=None page=None %}"><span>{% translate "Duplicate" %}</span><strong>{{ summary.duplicate }}</strong></a>
+    <a class="sum crit{% if status == 'rejected' %} on{% endif %}" href="{% querystring status='rejected' submission=None reprocessed=None page=None %}"><span>{% translate "Rejected" %}</span><strong>{{ summary.rejected }}</strong></a>
+    <a class="sum{% if status == 'received' %} on{% endif %}" href="{% querystring status='received' submission=None reprocessed=None page=None %}"><span>{% translate "Received, pending" %}</span><strong>{{ summary.received }}</strong></a>
+  </nav>
+  <section class="kpis phone-only sup-kpis" aria-label="{% translate 'Status, last 7 days' %}">
+    <a class="card" href="{% querystring status='processed' submission=None reprocessed=None page=None %}" style="text-decoration:none;color:var(--text)"><div class="k-label">{% translate "Processed (7 days)" %}</div><div class="k-value">{{ summary.processed }}</div></a>
+    <a class="card" href="{% querystring status='duplicate' submission=None reprocessed=None page=None %}" style="text-decoration:none;color:var(--text)"><div class="k-label">{% translate "Duplicate" %}</div><div class="k-value">{{ summary.duplicate }}</div></a>
+    <a class="card wide crit" href="{% querystring status='rejected' submission=None reprocessed=None page=None %}" style="text-decoration:none;color:var(--text)"><div class="k-label">{% translate "Rejected, needs action" %}</div><div class="k-value">{{ summary.rejected }}</div></a>
+  </section>
+  <nav class="chips phone-only sup-chips" aria-label="{% translate 'Filter by form' %}">
+    <a class="chip{% if not form %} on{% endif %}" href="{% querystring form=None submission=None reprocessed=None page=None %}">{% translate "All forms" %}</a>
+    {% for slug in forms %}<a class="chip{% if slug == form %} on{% endif %}" href="{% querystring form=slug submission=None reprocessed=None page=None %}">{{ slug }}</a>{% endfor %}
+  </nav>
+  {% if status %}<p class="small muted" style="margin:0">{% blocktranslate %}Showing status: {{ status }}.{% endblocktranslate %} <a href="{% querystring status=None submission=None reprocessed=None page=None %}">{% translate "Show all" %}</a></p>{% endif %}
+
+  <div class="sup-split">
+    <div class="sup-list desk-only">
+      <table>
+        <caption class="sr">{% translate "Raw submissions, newest first" %}</caption>
+        <thead><tr><th>{% translate "Received" %}</th><th>{% translate "Form" %}</th><th>{% translate "Submission UUID" %}</th><th>{% translate "Status" %}</th></tr></thead>
+        <tbody>
+          {% for s, uuid, badge in items %}
+          {% querystring submission=s.pk reprocessed=None as row_url %}
+          <tr{% if selected and s.pk == selected.pk %} class="sel" aria-current="true"{% endif %}>
+            <td><a href="{{ row_url }}" hx-get="{{ row_url }}" hx-target="#sup-detail" hx-swap="outerHTML" hx-push-url="true">{{ s.created_at|date:"j M Y, H:i" }}</a></td>
+            <td><a href="{{ row_url }}" class="mono" tabindex="-1">{{ s.form_slug }}</a></td>
+            <td><a href="{{ row_url }}" class="mono" tabindex="-1">{{ uuid }}</a></td>
+            <td><a href="{{ row_url }}" tabindex="-1"><span class="badge dot {{ badge }}">{{ s.get_status_display }}</span></a></td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="4"><div class="empty"><h2 style="font-size:18px">{% translate "No submissions match" %}</h2><p class="muted" style="margin:0;font-size:14px">{% translate "Try another form or status." %}</p></div></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="mlist phone-only">
+      {% for s, uuid, badge in items %}
+      <a class="mrow" href="{% querystring submission=s.pk reprocessed=None %}#sup-detail"><span class="grow"><strong class="mono" style="font-size:14px">{{ s.form_slug }}</strong><span class="sub">{{ s.created_at|date:"j M Y, H:i" }} · {{ uuid }}</span></span><span class="badge dot {{ badge }}">{{ s.get_status_display }}</span></a>
+      {% empty %}
+      <div class="card empty"><h2 style="font-size:18px">{% translate "No submissions match" %}</h2></div>
+      {% endfor %}
+    </div>
+    {% if detail %}{% include "dashboard/support/_detail.html" %}{% endif %}
+  </div>
+  {% include "dashboard/graduation/_pager.html" %}
+</div>
+{% endblock %}

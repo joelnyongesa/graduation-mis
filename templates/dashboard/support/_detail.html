@@ -1,0 +1,34 @@
+{% load i18n %}{% with s=detail.submission %}
+<aside class="sup-detail" id="sup-detail" aria-label="{% translate 'Submission detail' %}">
+  <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><h2>{% translate "Submission" %}</h2><span class="badge dot {{ detail.badge }}">{{ s.get_status_display }}</span></div>
+  {% if reprocessed and s.status == "processed" %}<p role="status" style="color:var(--primary-ink);font-weight:600;font-size:14px;margin:12px 0 0">{% blocktranslate with kind=s.record_type|default:"record" %}Reprocessed. {{ kind }} created.{% endblocktranslate %}</p>{% endif %}
+  <dl class="kv">
+    <dt>{% translate "UUID" %}</dt><dd class="mono">{{ s.submission_uuid|default:"—" }}</dd>
+    <dt>{% translate "Form" %}</dt><dd class="mono">{{ s.form_slug }}</dd>
+    <dt>{% translate "Received" %}</dt><dd>{{ s.created_at|date:"j M Y, H:i" }}</dd>
+    <dt>{% translate "Source" %}</dt><dd>{{ s.source }}</dd>
+    {% if s.duplicate_count %}<dt>{% translate "Duplicates" %}</dt><dd>{% blocktranslate count n=s.duplicate_count with when=s.last_duplicate_at|date:"j M Y, H:i" %}{{ n }} repeat ignored, last {{ when }}{% plural %}{{ n }} repeats ignored, last {{ when }}{% endblocktranslate %}</dd>{% endif %}
+    {% if s.record_type %}<dt>{% translate "Created" %}</dt><dd>{{ s.record_type }}</dd>{% endif %}
+  </dl>
+  {% if s.status == "rejected" %}
+  <div class="sup-err"><strong>validation_error</strong>{% for field, message in detail.errors %}<br><span class="mono">{{ field }}</span>: {{ message }}{% endfor %}</div>
+  {% endif %}
+  {% if detail.can_reprocess or detail.mapping_url %}
+  <div class="sup-actions">
+    {% if detail.can_reprocess %}
+    <form method="post" action="{% url 'dashboard:submissions' programme.code %}">{% csrf_token %}
+      <input type="hidden" name="submission" value="{{ s.pk }}">
+      {% if form %}<input type="hidden" name="form" value="{{ form }}">{% endif %}
+      {% if status %}<input type="hidden" name="status" value="{{ status }}">{% endif %}
+      <button class="btn primary" type="submit">{% translate "Reprocess" %}</button>
+    </form>
+    {% endif %}
+    {% if detail.mapping_url %}<a class="btn" href="{{ detail.mapping_url }}">{% translate "Open form mapping" %}</a>{% endif %}
+  </div>
+  {% endif %}
+  <h3 style="font-size:14px;margin:6px 0 8px">{% translate "Payload" %} <span class="muted" style="font-weight:500;font-family:Inter,sans-serif">{% translate "(stored before processing)" %}</span></h3>
+  <pre class="mono">{{ detail.payload }}</pre>
+  <p class="muted" style="font-size:12px;margin:10px 0 0">{% translate "Names, ID numbers and phone numbers are never shown here." %}</p>
+  <p class="muted" style="font-size:12px;margin:6px 0 0">CLI: <span class="mono">reprocess_submissions --status rejected --form {{ s.form_slug }}</span></p>
+</aside>
+{% endwith %}

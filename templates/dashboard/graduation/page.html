@@ -1,0 +1,138 @@
+{% extends "layouts/app.html" %}
+{% load i18n static %}
+{% block head %}<link rel="stylesheet" href="{% static 'css/pages/graduation.css' %}">{% endblock %}
+{% block actions %}
+<form method="get" class="grad-cohort" action="">
+  <label for="co">{% translate "Cohort" %}</label>
+  <select id="co" name="cohort" onchange="this.form.submit()">
+    {% for option, label in options %}<option value="{{ option.cohort.pk }}"{% if option.cohort == cohort %} selected{% endif %}>{{ label }}</option>{% endfor %}
+  </select>
+  {% if meets_only %}<input type="hidden" name="meets" value="1">{% endif %}
+  <noscript><button class="btn sm" type="submit">{% translate "Show" %}</button></noscript>
+</form>
+{% endblock %}
+{% block phone_eyebrow %}{% if cohort %}{% blocktranslate with name=cohort.name %}Cohort {{ name }}{% endblocktranslate %} · {{ stage }}{% else %}{{ block.super }}{% endif %}{% endblock %}
+{% block content %}
+<div class="content tight">
+  <form method="get" class="field phone-only" action="">
+    <label for="co-m">{% translate "Cohort" %}</label>
+    <select id="co-m" name="cohort" onchange="this.form.submit()">
+      {% for option, label in options %}<option value="{{ option.cohort.pk }}"{% if option.cohort == cohort %} selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+    <noscript><button class="btn sm" type="submit" style="margin-top:8px">{% translate "Show" %}</button></noscript>
+  </form>
+
+  <section class="card desk-only">
+    <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center">
+      <div><h2>{% translate "Active criteria" %}</h2><p class="muted" style="margin:2px 0 0;font-size:13px">{% translate "A household graduates when it meets every active criterion, using its latest survey plus live business and BSG data." %}</p></div>
+      <a class="btn" href="{{ admin_url }}">{% translate "Edit in admin" %}</a>
+    </div>
+    {% if criteria %}
+    <div class="grad-crit">
+      {% for c in criteria %}<div class="c"><span class="m">{{ c.code }}</span><strong>{{ c.label }}</strong></div>{% endfor %}
+    </div>
+    {% else %}
+    <p class="notice warn" style="margin-top:14px">{% translate "No active criteria are configured, so no household can graduate yet." %}</p>
+    {% endif %}
+  </section>
+
+  <details class="card phone-only grad-details">
+    <summary>{% blocktranslate count n=criteria|length %}{{ n }} active criterion{% plural %}{{ n }} active criteria{% endblocktranslate %} <span class="muted small">{% translate "Show" %}</span></summary>
+    <ul>{% for c in criteria %}<li>{{ c.label }}</li>{% endfor %}</ul>
+  </details>
+
+  {% if done %}<div class="done" role="status">{% include "partials/icons.html" with i="check" s=18 %}{% blocktranslate count n=done %}{{ n }} household graduated. Status updated and audit-logged.{% plural %}{{ n }} households graduated. Status updated and audit-logged.{% endblocktranslate %}</div>{% endif %}
+  {% if refused %}<div class="notice warn" role="status">{% include "partials/icons.html" with i="warn" s=18 %}<span>{% blocktranslate count n=refused %}{{ n }} household could not be graduated: it no longer meets every criterion or has already graduated.{% plural %}{{ n }} households could not be graduated: they no longer meet every criterion or have already graduated.{% endblocktranslate %}</span></div>{% endif %}
+
+  {% if cohort %}
+  <section class="desk-only grad-results-head">
+    <h2>{% blocktranslate with name=cohort.name %}Results · cohort {{ name }}{% endblocktranslate %} <span class="muted">{% blocktranslate count n=total with m=meeting %}{{ n }} household · {{ m }} meet all criteria{% plural %}{{ n }} households · {{ m }} meet all criteria{% endblocktranslate %}</span></h2>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      {% if meets_only %}<a class="btn" href="?cohort={{ cohort.pk }}">{% translate "Show all" %}</a>{% else %}<a class="btn" href="?cohort={{ cohort.pk }}&amp;meets=1">{% translate "Only “meets all”" %}</a>{% endif %}
+      {% if links.export_csv %}<a class="btn" href="{% url 'dashboard:export-graduation' programme.code %}?cohort={{ cohort.pk }}">{% include "partials/icons.html" with i="download" s=16 %}{% translate "Export CSV" %}</a>{% endif %}
+    </div>
+  </section>
+  <section class="kpis phone-only phone-kpis" aria-label="{% translate 'Cohort results' %}">
+    <div class="card"><div class="k-label">{% translate "Households" %}</div><div class="k-value">{{ total }}</div></div>
+    <div class="card"><div class="k-label">{% translate "Meet all criteria" %}</div><div class="k-value">{{ meeting }}</div></div>
+  </section>
+
+  <form method="post" id="grad-form" class="grad-form">
+    {% csrf_token %}
+    <input type="hidden" name="cohort" value="{{ cohort.pk }}">
+    {% if meets_only %}<input type="hidden" name="meets" value="1">{% endif %}
+    <input type="hidden" name="page" value="{{ page.number }}">
+    <div class="table-wrap grad-table desk-only">
+      <table>
+        <caption class="sr">{% translate "Graduation evaluation per household. Y means met, N means not met." %}</caption>
+        <thead><tr><th style="width:44px"><span class="sr-only">{% translate "Select" %}</span></th><th class="l">{% translate "Household" %}</th>{% for c in criteria %}<th>{{ c.short }}</th>{% endfor %}<th class="l">{% translate "Result" %}</th></tr></thead>
+        <tbody>
+          {% for e in page %}
+          <tr>
+            <td>{% if e.can_graduate %}<input type="checkbox" name="household" value="{{ e.household.pk }}" aria-label="{% blocktranslate with code=e.household.code %}Select {{ code }}{% endblocktranslate %}" data-grad>{% endif %}</td>
+            <td class="l"><a href="{% url 'dashboard:household' programme.code e.household.pk %}" style="font-weight:600">{{ e.name }}</a><br><span class="muted" style="font-size:12px">{{ e.household.code }}</span></td>
+            {% for r in e.result.criteria %}<td>{% if r.passed %}<span class="y" aria-label="{% translate 'Met' %}">Y</span>{% else %}<span class="n" aria-label="{% translate 'Not met' %}">N</span>{% endif %}</td>{% endfor %}
+            <td class="l">{% if e.graduated %}<span class="badge b-gray">{% translate "Graduated" %}</span>{% elif e.result.eligible %}<span class="badge b-green">{% translate "Meets all" %}</span>{% else %}<span class="badge b-amber">{% blocktranslate count n=e.unmet %}{{ n }} not met{% plural %}{{ n }} not met{% endblocktranslate %}</span>{% endif %}</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="{{ criteria|length|add:3 }}" class="l"><div class="empty"><h2 style="font-size:18px">{% translate "No households match" %}</h2><p class="muted" style="margin:0;font-size:14px">{% translate "Try another cohort, or show all households." %}</p></div></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="mlist phone-only grad-cards">
+      {% for e in page %}
+      <div class="mrow" style="align-items:flex-start">
+        {% if e.can_graduate %}<input type="checkbox" name="household" value="{{ e.household.pk }}" aria-label="{% blocktranslate with code=e.household.code %}Select {{ code }}{% endblocktranslate %}" data-grad class="grad-check">{% endif %}
+        <a class="grow" href="{% url 'dashboard:household' programme.code e.household.pk %}" style="color:var(--text);text-decoration:none"><strong>{{ e.name }}</strong><span class="mono muted small">{{ e.household.code }}</span>
+          <span class="grad-dots" aria-label="{% blocktranslate count n=e.unmet %}{{ n }} criterion not met{% plural %}{{ n }} criteria not met{% endblocktranslate %}">{% for r in e.result.criteria %}<span class="{% if r.passed %}on{% else %}off{% endif %}"></span>{% endfor %}</span></a>
+        {% if e.graduated %}<span class="badge dot b-gray">{% translate "Graduated" %}</span>{% elif e.result.eligible %}<span class="badge dot b-green">{% translate "Meets all" %}</span>{% else %}<span class="badge dot b-amber">{% blocktranslate count n=e.unmet %}{{ n }} not met{% plural %}{{ n }} not met{% endblocktranslate %}</span>{% endif %}
+      </div>
+      {% empty %}
+      <div class="card empty"><h2 style="font-size:18px">{% translate "No households match" %}</h2></div>
+      {% endfor %}
+      <p class="hint">{% translate "Bars show each criterion in order: green met, red not met." %}</p>
+    </div>
+
+    {% include "dashboard/graduation/_pager.html" %}
+
+    {% if graduatable %}
+    <div class="actionbar grad-bar" role="region" aria-label="{% translate 'Bulk action' %}" data-grad-bar>
+      <span class="desk-only"><strong data-grad-count>0</strong> {% translate "selected. Graduation is recorded with your name and the evaluation snapshot." %}</span>
+      <button class="btn primary grad-submit" type="submit">{% translate "Graduate" %} <span data-grad-count>0</span> {% translate "households" %}</button>
+      <p class="hint phone-only grad-bar-hint">{% translate "Recorded with your name and the evaluation snapshot." %}</p>
+    </div>
+    {% endif %}
+  </form>
+  {% else %}
+  <div class="card empty"><h2 style="font-size:18px">{% translate "No cohorts yet" %}</h2><p class="muted" style="margin:0;font-size:14px">{% translate "Cohorts are created in the Django admin." %}</p></div>
+  {% endif %}
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+// Show the bulk bar only while households are selected; without JavaScript it stays visible.
+(function () {
+  var form = document.getElementById("grad-form");
+  var bar = form && form.querySelector("[data-grad-bar]");
+  if (!bar) return;
+  function update() {
+    var ids = {};
+    form.querySelectorAll("[data-grad]:checked").forEach(function (c) { ids[c.value] = true; });
+    var n = Object.keys(ids).length;
+    form.querySelectorAll("[data-grad-count]").forEach(function (el) { el.textContent = n; });
+    bar.hidden = n === 0;
+  }
+  form.addEventListener("change", function (e) {
+    var box = e.target;
+    if (!box.matches("[data-grad]")) return;
+    // the same household appears in the table and the phone list: keep both in step
+    form.querySelectorAll('[data-grad][value="' + box.value + '"]').forEach(function (c) { c.checked = box.checked; });
+    box.closest("tr") && box.closest("tr").classList.toggle("sel", box.checked);
+    update();
+  });
+  update();
+})();
+</script>
+{% endblock %}

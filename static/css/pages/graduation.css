@@ -1,0 +1,39 @@
+/* Graduation (wireframes 10, M11). Builds on app.css tokens. */
+.grad-cohort{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0}
+.grad-cohort label{font-size:13px;font-weight:600}
+.grad-cohort select{width:auto}
+.grad-crit{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin-top:14px}
+.grad-crit .c{border:1px solid var(--border);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:4px}
+.grad-crit .m{font-size:12px;color:var(--muted);font-family:ui-monospace,monospace}
+.grad-crit strong{font-size:15px}
+.grad-results-head{display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.grad-results-head h2{font-size:18px}
+.grad-results-head h2 .muted{font-size:14px;font-family:Inter,sans-serif;font-weight:500}
+.grad-form{display:flex;flex-direction:column;gap:16px;margin:0}
+.grad-table th{text-align:center;font-size:11px;padding:12px 8px}
+.grad-table th.l,.grad-table td.l{text-align:left;padding-left:16px}
+.grad-table td{padding:12px 8px;text-align:center}
+.grad-table tbody tr.sel{background:var(--hover)}
+.grad-table .y,.grad-table .n{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;font-size:13px;font-weight:700}
+.grad-table .y{background:var(--ok-bg);color:var(--ok)}.grad-table .n{background:var(--crit-bg);color:var(--crit)}
+.grad-table input[type=checkbox]{width:20px;height:20px;cursor:pointer}
+.grad-bar{bottom:16px;padding:12px 16px}
+.grad-bar[hidden]{display:none}
+.grad-bar .grad-submit{background:var(--data);border-color:var(--data);color:#fff}
+.grad-bar .grad-submit:hover{background:var(--primary);color:#fff}
+.grad-details{padding:0}
+.grad-details summary{padding:14px 16px;min-height:48px;cursor:pointer;font-weight:600;display:flex;justify-content:space-between;align-items:center}
+.grad-details ul{margin:0;padding:0 16px 14px 34px;display:flex;flex-direction:column;gap:6px;font-size:14px}
+.grad-cards .grad-check{width:24px;min-height:24px;height:24px;margin-top:2px;flex:none}
+.grad-cards .mrow strong{white-space:normal}
+.grad-cards .mono{display:block;font-size:12.5px}
+.grad-dots{display:flex;gap:4px;margin-top:8px}
+.grad-dots span{width:20px;height:6px;border-radius:6px}
+.grad-dots .on{background:var(--data)}.grad-dots .off{background:var(--crit)}
+@media (max-width:640px){
+  .grad-bar{flex-direction:column;align-items:stretch;background:linear-gradient(to top,var(--bg) 70%,transparent);box-shadow:none;color:var(--text);padding:12px 0 4px;bottom:64px}
+  .grad-bar .grad-submit{width:100%;min-height:52px;font-size:16px;border-radius:14px;background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
+  .grad-bar-hint{text-align:center;margin-top:6px}
+  .phone-kpis{display:grid}
+  .grad-results-head{display:none}
+}

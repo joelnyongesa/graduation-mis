@@ -1,0 +1,31 @@
+{% load i18n dashboard %}
+<div class="table-wrap agg-table" style="animation:rise .5s .2s var(--ease) both">
+  <table>
+    <caption style="text-align:left;padding:16px;font-weight:600;font-family:'Space Grotesk';font-size:17px">{% blocktranslate with g=agg.group_label %}By {{ g }}{% endblocktranslate %}</caption>
+    <thead><tr><th>{{ agg.group_label }}</th><th class="num">{% translate "Enrolled" %}</th><th class="num">{% translate "Active businesses" %}</th><th class="num">{% translate "Graduated" %}</th><th class="num">{% translate "Graduation rate" %}</th></tr></thead>
+    <tbody>
+      {% for r in agg.rows %}
+      <tr>
+        <td>{{ r.label }}</td>
+        <td class="num">{% if r.enrolled.suppressed %}<span class="sup" title="{% translate 'Fewer than 5' %}">&lt;5</span>{% else %}{{ r.enrolled|figure }}{% endif %}</td>
+        <td class="num">{% if r.businesses.suppressed %}<span class="sup">&lt;5</span>{% else %}{{ r.businesses|figure }}{% endif %}</td>
+        <td class="num">{% if r.graduated.suppressed %}<span class="sup">&lt;5</span>{% else %}{{ r.graduated|figure }}{% endif %}</td>
+        <td class="num">{% if r.rate is None %}<span class="sup">—</span>{% else %}<span class="tmeter"><i><b style="width: {{ r.rate|pct_width }}"></b></i>{{ r.rate|pct }}</span>{% endif %}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="5" class="muted">{% translate "No participants yet." %}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+<div class="agg-list">
+  {% for r in agg.rows %}
+  {% if r.enrolled.suppressed %}
+  <div class="agg-row suppressed"><span class="head"><strong>{{ r.label }}</strong><span class="badge dot b-gray">&lt;5</span></span><span class="small muted">{% translate "Suppressed to protect individuals" %}</span></div>
+  {% else %}
+  <div class="agg-row"><span class="head"><strong>{{ r.label }}</strong><strong>{{ r.rate|pct }}</strong></span><div class="meter"><span style="width: {{ r.rate|pct_width }}"></span></div><span class="small muted">{% blocktranslate with e=r.enrolled|figure b=r.businesses|figure g=r.graduated|figure %}{{ e }} enrolled · {{ b }} businesses · {{ g }} graduated{% endblocktranslate %}</span></div>
+  {% endif %}
+  {% empty %}
+  <p class="muted small">{% translate "No participants yet." %}</p>
+  {% endfor %}
+</div>

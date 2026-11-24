@@ -1,0 +1,35 @@
+{% extends "layouts/app.html" %}
+{% load i18n static dashboard %}
+{% comment %}Programme aggregates: wireframe 12 (desktop) and M13 (phone). Groups with fewer than
+5 participants show "<5" (ADR 0011); grouping always covers everyone, never a subset (ADR 0016).{% endcomment %}
+{% block head %}<link rel="stylesheet" href="{% static 'css/pages/overview.css' %}">{% endblock %}
+{% block phone_eyebrow %}{{ programme.short_name|default:programme.name }} · {{ role_label }}{% endblock %}
+{% block phone_heading %}{% translate "Aggregates" %}{% endblock %}
+{% block actions %}
+<form method="get" class="bar desk-only" hx-get="{% url 'dashboard:aggregates' programme.code %}" hx-target="#agg-table" hx-push-url="true" hx-trigger="change">
+  <label for="group-desk">{% translate "Group by" %}</label>
+  <select id="group-desk" name="group" style="width:auto">{% for value, text in agg.groups %}<option value="{{ value }}"{% if value == agg.group %} selected{% endif %}>{{ text }}</option>{% endfor %}</select>
+  <noscript><button class="btn" type="submit">{% translate "Apply" %}</button></noscript>
+</form>
+{% if links.export_aggregates %}<a class="btn" href="{% url 'dashboard:export-aggregates' programme.code %}?group={{ agg.group }}">{% include "partials/icons.html" with i="download" s=16 %}{% translate "Export CSV" %}</a>{% endif %}
+{% endblock %}
+{% block content %}
+<div class="content">
+  {% if agg.aggregate_only %}
+  <div class="notice" role="note">{% include "partials/icons.html" with i="shield" s=20 %}<span><span class="l-desk">{% translate "You are viewing aggregate figures only. Groups with fewer than 5 participants show" %} <strong>&lt;5</strong> {% translate "so no individual can be identified. Names and household records are not available in this role." %}</span><span class="l-phone">{% translate "Aggregate figures only. Groups with fewer than 5 participants show" %} <strong>&lt;5</strong>.</span></span></div>
+  {% endif %}
+  <section class="kpis" aria-label="{% translate 'Programme totals' %}">
+    <div class="card"><div class="k-label"><span class="l-desk">{% translate "Participants enrolled" %}</span><span class="l-phone">{% translate "Enrolled" %}</span></div><div class="k-value">{{ agg.participants|figure }}</div></div>
+    <div class="card"><div class="k-label">{% translate "Active businesses" %}</div><div class="k-value">{{ agg.active_businesses|figure }}</div></div>
+    <div class="card"><div class="k-label"><span class="l-desk">{% translate "BSG savings total" %}</span><span class="l-phone">{% translate "BSG savings" %}</span></div><div class="k-value"><span class="k-cur">{{ programme.currency }}</span><span class="v-desk">{{ agg.savings_total|amount }}</span><span class="v-phone">{{ agg.savings_total|compact }}</span></div></div>
+    <div class="card"><div class="k-label"><span class="l-desk">{% translate "Graduation rate (endline cohorts)" %}</span><span class="l-phone">{% translate "Graduation rate" %}</span></div><div class="k-value">{{ agg.rate|pct }}</div></div>
+  </section>
+  <form method="get" class="field phone-only" hx-get="{% url 'dashboard:aggregates' programme.code %}" hx-target="#agg-table" hx-push-url="true" hx-trigger="change" style="flex:none">
+    <label for="group-phone">{% translate "Group by" %}</label>
+    <select id="group-phone" name="group">{% for value, text in agg.groups %}<option value="{{ value }}"{% if value == agg.group %} selected{% endif %}>{{ text }}</option>{% endfor %}</select>
+    <noscript><button class="btn" type="submit" style="margin-top:8px">{% translate "Apply" %}</button></noscript>
+  </form>
+  <div id="agg-table">{% include "dashboard/overview/_aggregates_table.html" %}</div>
+  {% if links.export_aggregates %}<a class="btn block phone-only" href="{% url 'dashboard:export-aggregates' programme.code %}?group={{ agg.group }}" style="text-align:center">{% translate "Export aggregates (CSV)" %}</a>{% endif %}
+</div>
+{% endblock %}

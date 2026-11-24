@@ -1,0 +1,23 @@
+/* Overview (wireframe 03, M03) and aggregates (12, M13): only what app.css does not already have. */
+.ov-chips{display:none}
+.v-phone,.l-phone{display:none}
+.kpi-meter{display:none}
+.agg-list{display:none}
+.agg-row{display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:14px;background:var(--surface);border:1px solid var(--border);border-radius:14px;animation:mrise .4s var(--ease) both}
+.agg-row.suppressed{border-style:dashed}
+.agg-row .head{display:flex;justify-content:space-between;gap:8px}
+.att-list{display:flex;flex-direction:column;gap:8px}
+.att-list .mrow .badge{min-width:34px;justify-content:center}
+.cohort-table td,.cohort-table th{padding:12px 6px}
+.cohort-table th{padding:8px 6px}
+.cohort-table tbody tr{border-top:1px solid var(--line)}
+@media (max-width:640px){
+  .ov-chips{display:flex}
+  .v-desk,.l-desk{display:none}
+  .v-phone,.l-phone{display:inline}
+  .kpi-meter{display:block;width:110px;flex:none}
+  .kpis .wide{display:flex;align-items:center;gap:14px}
+  .agg-list{display:flex;flex-direction:column;gap:8px}
+  .agg-table{display:none}
+  .att-desk{display:none}
+}

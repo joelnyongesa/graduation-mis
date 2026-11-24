@@ -1,54 +1,95 @@
-{% extends "base.html" %}
+{% extends "layouts/app.html" %}
 {% load i18n static dashboard %}
-{% block title %}{% translate "Overview" %} · {{ programme.name }}{% endblock %}
-{% block content %}
-<h1>{% translate "Overview" %}</h1>
-{% if overview.aggregate_only %}
-<p class="notice">{% translate "Aggregates only. Groups of fewer than 5 participants are shown as “<5” so that no one can be identified." %}</p>
-{% elif role == "field_mentor" %}
-<p class="notice">{% translate "Figures cover your assigned areas only." %}</p>
+{% comment %}Overview: wireframe 03 (desktop), M03 (phone), Dark · Overview. Figures come from
+dashboard.selectors.overview_for_user and needs_attention.{% endcomment %}
+{% block head %}<link rel="stylesheet" href="{% static 'css/pages/overview.css' %}">{% endblock %}
+{% block actions %}
+{% if cohort_options %}
+<nav class="seg" aria-label="{% translate 'Cohort' %}">
+  <a href="{% url 'dashboard:overview' programme.code %}"{% if not selected_cohort %} class="on" aria-current="true"{% endif %}>{% translate "All cohorts" %}</a>
+  {% for c in cohort_options %}<a href="?cohort={{ c.pk }}"{% if selected_cohort.pk == c.pk %} class="on" aria-current="true"{% endif %}>{{ c.name }}</a>{% endfor %}
+</nav>
 {% endif %}
-
-<section class="figures" aria-label="{% translate 'Key figures' %}">
-  <article><span class="value">{{ overview.participants|figure }}</span><span class="caption">{% translate "Participants enrolled" %}</span></article>
-  <article><span class="value">{{ overview.active_businesses|figure }}</span><span class="caption">{% translate "Active businesses" %}</span></article>
-  <article><span class="value">{{ overview.savings_total|money:programme.currency }}</span><span class="caption">{% translate "Savings in groups" %}</span></article>
-  <article><span class="value">{{ overview.disbursed_total|money:programme.currency }}</span><span class="caption">{% translate "Seed capital disbursed" %}</span></article>
-</section>
-
-<section aria-labelledby="graduation-heading">
-  <h2 id="graduation-heading">{% translate "Graduation rate per cohort" %}</h2>
-  <div class="chart"><canvas data-chart-url="{% url 'dashboard:chart-graduation' programme.code %}" data-chart-type="bar" data-chart-label="{% translate 'Graduated (%)' %}" aria-hidden="true"></canvas></div>
-  <div class="table-wrap">
-    <table>
-      <thead><tr><th scope="col">{% translate "Cohort" %}</th><th scope="col">{% translate "Participants" %}</th><th scope="col">{% translate "Graduated" %}</th><th scope="col">{% translate "Rate" %}</th></tr></thead>
-      <tbody>
-        {% for row in overview.cohorts %}
-        <tr><th scope="row">{{ row.cohort }}</th><td>{{ row.participants|figure }}</td><td>{{ row.graduated|figure }}</td><td>{{ row.rate|percent }}</td></tr>
-        {% empty %}
-        <tr><td colspan="4">{% translate "No participants yet." %}</td></tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  </div>
-</section>
-
-<section aria-labelledby="status-heading">
-  <h2 id="status-heading">{% translate "Participants by status" %}</h2>
-  <div class="chart"><canvas data-chart-url="{% url 'dashboard:chart-status' programme.code %}" data-chart-type="doughnut" data-chart-label="{% translate 'Participants' %}" aria-label="{% translate 'Participants by status' %}" role="img"></canvas></div>
-</section>
-
-{% if links.export_csv or links.export_aggregates %}
-<section aria-labelledby="export-heading">
-  <h2 id="export-heading">{% translate "Downloads" %}</h2>
-  <ul>
-    {% if links.export_csv %}<li><a href="{% url 'dashboard:export-households' programme.code %}">{% translate "Households (CSV, codes only)" %}</a></li>{% endif %}
-    {% if links.export_aggregates %}<li><a href="{% url 'dashboard:export-aggregates' programme.code %}">{% translate "Participants per area (CSV)" %}</a></li>{% endif %}
-  </ul>
-</section>
-{% endif %}
+{% if links.export_csv %}<a class="btn" href="{% url 'dashboard:export-overview' programme.code %}">{% include "partials/icons.html" with i="download" s=16 %}{% translate "Export CSV" %}</a>{% endif %}
 {% endblock %}
-{% block scripts %}
-<script src="{% static 'vendor/chart.umd.min.js' %}" defer></script>
-<script src="{% static 'js/charts.js' %}" defer></script>
+{% block content %}
+{% with o=overview %}
+<div class="content">
+  {% if cohort_options %}
+  <nav class="chips ov-chips" aria-label="{% translate 'Cohort' %}">
+    <a class="chip{% if not selected_cohort %} on{% endif %}" href="{% url 'dashboard:overview' programme.code %}"{% if not selected_cohort %} aria-current="true"{% endif %}>{% translate "All cohorts" %}</a>
+    {% for c in cohort_options %}<a class="chip{% if selected_cohort.pk == c.pk %} on{% endif %}" href="?cohort={{ c.pk }}"{% if selected_cohort.pk == c.pk %} aria-current="true"{% endif %}>{{ c.name }}</a>{% endfor %}
+  </nav>
+  {% endif %}
+
+  <section class="kpis" aria-label="{% translate 'Key figures' %}">
+    <div class="card"><div class="k-label"><span class="l-desk">{% translate "Participants enrolled" %}</span><span class="l-phone">{% translate "Enrolled" %}</span></div><div class="k-value">{{ o.participants|figure }}</div><div class="k-delta good">{% if selected_cohort %}{% blocktranslate count n=o.households %}{{ n }} household{% plural %}{{ n }} households{% endblocktranslate %}{% else %}{% blocktranslate count n=o.cohort_count %}{{ n }} cohort{% plural %}{{ n }} cohorts{% endblocktranslate %} · {% blocktranslate count n=o.households %}{{ n }} household{% plural %}{{ n }} households{% endblocktranslate %}{% endif %}</div></div>
+    <div class="card"><div class="k-label">{% translate "Active businesses" %}</div><div class="k-value">{{ o.active_businesses|figure }}</div><div class="k-delta">{% blocktranslate with n=o.struggling %}{{ n }} struggling{% endblocktranslate %}</div></div>
+    <div class="card"><div class="k-label"><span class="l-desk">{% translate "BSG savings total" %}</span><span class="l-phone">{% translate "BSG savings" %}</span></div><div class="k-value"><span class="k-cur">{{ programme.currency }}</span><span class="v-desk">{{ o.savings_total|amount }}</span><span class="v-phone">{{ o.savings_total|compact }}</span></div><div class="k-delta">{% blocktranslate count n=o.groups %}Across {{ n }} group{% plural %}Across {{ n }} groups{% endblocktranslate %}</div></div>
+    <div class="card"><div class="k-label"><span class="l-desk">{% translate "Seed capital disbursed" %}</span><span class="l-phone">{% translate "Disbursed" %}</span></div><div class="k-value"><span class="k-cur">{{ programme.currency }}</span><span class="v-desk">{{ o.disbursed_total|amount }}</span><span class="v-phone">{{ o.disbursed_total|compact }}</span></div><div class="k-delta">{% blocktranslate count n=o.tranches %}{{ n }} tranche recorded{% plural %}{{ n }} tranches recorded{% endblocktranslate %}</div></div>
+    <div class="card wide"><div style="flex:1"><div class="k-label">{% translate "Graduation rate" %}</div><div class="k-value">{{ o.rate|pct }}</div><div class="k-delta">{{ o.rate_note }}</div><div class="muted small l-phone">{{ o.rate_note }}</div></div><div class="kpi-meter"><div class="meter" aria-hidden="true"><span style="width: {{ o.rate|pct_width }}"></span></div></div></div>
+  </section>
+
+  <section class="row2">
+    <div class="card" style="animation-delay:.2s">
+      <div class="card-head"><h2>{% translate "Graduation rate per cohort" %}</h2><span class="legend-note desk-only">{% translate "% of households meeting all active criteria" %}</span></div>
+      {% if o.grad_bars %}
+      <div class="chart" role="img" aria-label="{% translate 'Graduation rate per cohort' %}: {% for b in o.grad_bars %}{{ b.label }} {{ b.value }}{% if not forloop.last %}, {% endif %}{% endfor %}">
+        <div class="gridline" style="bottom:41%"><span>50%</span></div>
+        {% for b in o.grad_bars %}<div class="col"><span class="tip">{{ b.tip }}</span><span class="val{% if b.value == 'n/a' %} muted{% endif %}">{{ b.value }}</span><div class="fill" style="height: {{ b.height }}; animation-delay: {{ b.delay }}"></div></div>{% endfor %}
+      </div>
+      <div class="xlabels">{% for b in o.grad_bars %}<span>{{ b.label }}</span>{% endfor %}</div>
+      <p class="muted" style="font-size:13px;margin:12px 0 0">{% if o.not_evaluated %}<span class="desk-only" style="display:inline">{% blocktranslate with names=o.not_evaluated|join:", " count n=o.not_evaluated|length %}{{ names }} has no endline survey yet, so it is not evaluated.{% plural %}{{ names }} have no endline survey yet, so they are not evaluated.{% endblocktranslate %} </span>{% endif %}<a href="#table">{% translate "View as table" %}</a></p>
+      {% else %}
+      <p class="muted">{% translate "No participants yet." %}</p>
+      {% endif %}
+    </div>
+    <div class="card" style="animation-delay:.25s">
+      <div class="card-head"><h2><span class="l-desk">{% translate "Seed capital disbursed by month" %}</span><span class="l-phone">{% translate "Seed capital by month" %} <span class="muted small" style="font-family:Inter;font-weight:500">{{ programme.currency }} 000s</span></span></h2><span class="legend-note desk-only">{% blocktranslate with c=programme.currency %}{{ c }}, thousands{% endblocktranslate %}</span></div>
+      <div class="chart" role="img" aria-label="{% translate 'Seed capital disbursed by month' %}: {% for b in o.month_bars %}{{ b.label }} {{ b.tip }}{% if not forloop.last %}, {% endif %}{% endfor %}">
+        {% for b in o.month_bars %}<div class="col"><span class="tip">{{ b.tip }}</span><span class="val">{{ b.value }}</span><div class="fill" style="height: {{ b.height }}; animation-delay: {{ b.delay }}"></div></div>{% endfor %}
+      </div>
+      <div class="xlabels">{% for b in o.month_bars %}<span>{{ b.label }}</span>{% endfor %}</div>
+      <p class="muted desk-only" style="font-size:13px;margin:12px 0 0">{% translate "Each bar is the seed capital recorded in that month." %}</p>
+    </div>
+  </section>
+
+  <section class="row2">
+    <div class="card att-desk" style="animation-delay:.3s">
+      <h2 style="font-size:18px;margin-bottom:6px">{% translate "Needs attention" %}</h2>
+      <div class="attn">
+        {% for a in attention %}
+        <a href="{% url a.url_name programme.code %}?{{ a.query }}">
+          {% if a.kind == "rejected" %}<span class="ico" style="background:var(--crit-bg);color:var(--crit)">{% include "partials/icons.html" with i="alert" %}</span>{% elif a.kind == "struggling" %}<span class="ico" style="background:var(--warn-bg);color:var(--warn)">{% include "partials/icons.html" with i="warn" %}</span>{% else %}<span class="ico" style="background:var(--gray-bg);color:var(--gray)">{% include "partials/icons.html" with i="clipboard" %}</span>{% endif %}
+          <span style="flex:1"><strong>{{ a.title }}</strong><br><span class="muted" style="font-size:13px">{{ a.detail }}</span></span><span class="badge {{ a.badge_class }}">{{ a.badge }}</span>
+        </a>
+        {% empty %}
+        <p class="muted" style="padding:14px 4px;margin:0">{% translate "Nothing needs attention right now." %}</p>
+        {% endfor %}
+      </div>
+    </div>
+    <section class="phone-only">
+      <h2 style="font-size:16px;margin:4px 0 10px">{% translate "Needs attention" %}</h2>
+      <div class="att-list">
+        {% for a in attention %}<a class="mrow" href="{% url a.url_name programme.code %}?{{ a.query }}"><span class="badge dot {% if a.kind == 'rejected' %}b-red{% elif a.kind == 'struggling' %}b-amber{% else %}b-gray{% endif %}">{{ a.count }}</span><span class="grow"><strong>{{ a.phone_title }}</strong><span class="sub">{{ a.phone_detail }}</span></span>{% include "partials/icons.html" with i="chev" %}</a>{% empty %}<p class="muted small">{% translate "Nothing needs attention right now." %}</p>{% endfor %}
+      </div>
+    </section>
+    <div class="card" style="animation-delay:.35s" id="table">
+      <h2 style="font-size:18px;margin-bottom:12px">{% translate "Cohorts" %}</h2>
+      <div style="overflow-x:auto">
+        <table class="cohort-table">
+          <thead><tr style="text-align:left;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.04em"><th>{% translate "Cohort" %}</th><th>{% translate "Timeline" %}</th><th class="num">{% translate "Enrolled" %}</th><th class="num">{% translate "Graduated" %}</th></tr></thead>
+          <tbody>
+            {% for c in o.cohorts %}
+            <tr><td style="font-weight:600">{{ c.cohort }}</td><td class="muted">{{ c.start_date|date:"d M Y" }} – {{ c.end_date|date:"d M Y" }}</td><td class="num">{{ c.participants|figure }}</td><td class="num">{% if c.evaluated %}{{ c.graduated|figure }}{% else %}—{% endif %}</td></tr>
+            {% empty %}
+            <tr><td colspan="4" class="muted">{% translate "No cohorts yet." %}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</div>
+{% endwith %}
 {% endblock %}

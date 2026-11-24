@@ -1,0 +1,70 @@
+{% extends "layouts/app.html" %}
+{% load i18n static dashboard %}
+{% comment %}Savings group detail (wireframe 09; phone M10).{% endcomment %}
+{% block head %}<link rel="stylesheet" href="{% static 'css/pages/livelihoods.css' %}">{% endblock %}
+{% block crumb %}{% blocktranslate with n=group_count %}Savings groups ({{ n }}){% endblocktranslate %} / {{ group.code }}{% endblock %}
+{% block subline %}<div class="muted" style="font-size:13px;margin-top:2px">{% translate "Formed" %} {{ group.formed_on|date:"j M Y" }}{% if area_path %} · {{ area_path }}{% endif %}</div>{% endblock %}
+{% block actions %}
+<form class="bar" method="get" action="{% url 'dashboard:savings-groups' programme.code %}">
+  <label for="sw" style="font-size:13px;font-weight:600">{% translate "Switch group" %}</label>
+  <select id="sw" name="group" onchange="this.form.submit()">{% for g in groups %}<option value="{{ g.pk }}"{% if g.pk == group.pk %} selected{% endif %}>{{ g.name }}</option>{% endfor %}</select>
+  <noscript><button class="btn sm" type="submit">{% translate "Go" %}</button></noscript>
+</form>
+{% if links.export_csv %}<a class="btn" href="{% url 'dashboard:export-savings-group' programme.code group.pk %}">{% include "partials/icons.html" with i="download" s=16 %}{% translate "Export CSV" %}</a>{% endif %}
+{% endblock %}
+{% block phone_back %}<a class="icon-btn" href="#more" aria-label="{% translate 'Back' %}">{% include "partials/icons.html" with i="back" s=20 %}</a>{% endblock %}
+{% block phone_eyebrow %}<span class="mono">{{ group.code }}</span>{% endblock %}
+{% block content %}
+<div class="content tight sg">
+  <p class="muted small phone-only">{% translate "Formed" %} {{ group.formed_on|date:"j M Y" }} · {{ group.area.name }}</p>
+  <section class="stats-cards" aria-label="{% translate 'Group totals' %}">
+    <div class="card sg-members"><div class="l">{% translate "Active members" %}</div><div class="v">{{ ledger.active_members }}</div>{% if ledger.left_this_year %}<div class="muted desk-only" style="font-size:13px">{% blocktranslate count n=ledger.left_this_year %}{{ n }} left this year{% plural %}{{ n }} left this year{% endblocktranslate %}</div>{% endif %}</div>
+    <div class="card sg-saved"><div class="l">{% translate "Total saved" %}</div><div class="v"><span class="cur">{{ programme.currency }} </span>{{ ledger.saved|floatformat:"0g" }}</div>
+      <div class="split-bar phone-only" role="img" aria-label="{% blocktranslate with a=cash_share b=ledger.loan_share %}{{ a }} percent cash in box, {{ b }} percent on loan{% endblocktranslate %}"><span style="flex:{{ cash_share }};background:var(--data)"></span><span style="flex:{{ ledger.loan_share }};background:var(--info)"></span></div>
+      <div class="key phone-only"><span><i style="background:var(--data)"></i>{% blocktranslate with p=cash_share %}Cash in box {{ p }}%{% endblocktranslate %}</span><span><i style="background:var(--info)"></i>{% blocktranslate with p=ledger.loan_share %}On loan {{ p }}%{% endblocktranslate %}</span></div>
+    </div>
+    <div class="card sg-loans"><div class="l"><span class="desk-only">{% translate "Loans outstanding" %}</span><span class="phone-only">{% translate "Open loans" %}</span></div><div class="v"><span class="desk-only"><span class="cur">{{ programme.currency }} </span>{{ ledger.outstanding|floatformat:"0g" }}</span><span class="phone-only">{{ ledger.open_loans }}</span></div><div class="muted desk-only" style="font-size:13px">{% blocktranslate count n=ledger.open_loans %}{{ n }} open loan{% plural %}{{ n }} open loans{% endblocktranslate %}</div></div>
+    <div class="card sg-repaid desk-only"><div class="l">{% translate "Repaid to date" %}</div><div class="v"><span class="cur">{{ programme.currency }} </span>{{ ledger.repaid|floatformat:"0g" }}</div></div>
+  </section>
+  <section class="card desk-only" style="animation-delay:.2s">
+    <h2 style="margin-bottom:2px">{% translate "Where the group’s money is" %}</h2>
+    <p class="muted" style="font-size:13px;margin:0">{% blocktranslate with c=programme.currency t=ledger.saved|floatformat:"0g" %}Share of {{ c }} {{ t }} total savings{% endblocktranslate %}</p>
+    <div class="split-bar sg-split" role="img" aria-label="{% blocktranslate with a=cash_share b=ledger.loan_share %}{{ a }} percent held as cash in the box, {{ b }} percent out on loan{% endblocktranslate %}"><span style="flex:{{ cash_share }};background:var(--data)"></span><span style="flex:{{ ledger.loan_share }};background:var(--info);animation-delay:.15s"></span></div>
+    <div class="key"><span><i style="background:var(--data)"></i>{% blocktranslate with c=programme.currency v=ledger.cash_in_box|floatformat:"0g" p=cash_share %}Cash in box · {{ c }} {{ v }} ({{ p }}%){% endblocktranslate %}</span><span><i style="background:var(--info)"></i>{% blocktranslate with c=programme.currency v=ledger.outstanding|floatformat:"0g" p=ledger.loan_share %}On loan · {{ c }} {{ v }} ({{ p }}%){% endblocktranslate %}</span></div>
+  </section>
+  <div class="two sg-two">
+    <section class="card" style="animation-delay:.25s" id="members">
+      <h2 style="margin-bottom:14px">{% translate "Members" %}</h2>
+      <div class="table-scroll desk-only"><table class="plain">
+        <thead><tr><th scope="col">{% translate "Member" %}</th><th scope="col">{% translate "Joined" %}</th><th scope="col" class="num">{% translate "Saved" %}</th><th scope="col" class="num">{% translate "Loan balance" %}</th></tr></thead>
+        <tbody>
+          {% for m in members %}{% with p=m.membership.participant %}
+          <tr><td>{% if p.anonymised_at %}<span class="muted">ANONYMISED</span>{% else %}<a href="{% url 'dashboard:household' programme.code p.household_id %}">{{ p.first_name }} {{ p.last_name }}</a>{% endif %}{% if m.membership.left_on %} <span class="badge b-gray">{% blocktranslate with d=m.membership.left_on|date:"j M Y" %}Left {{ d }}{% endblocktranslate %}</span>{% endif %}</td><td class="muted">{{ m.membership.joined_on|date:"j M Y" }}</td><td class="num">{{ m.saved|floatformat:"0g" }}</td><td class="num">{{ m.loan_balance|floatformat:"0g" }}</td></tr>
+          {% endwith %}{% empty %}<tr><td colspan="4" class="muted">{% translate "No members yet." %}</td></tr>{% endfor %}
+        </tbody>
+      </table></div>
+      <div class="mlist phone-only">
+        {% for m in members %}{% with p=m.membership.participant %}
+        {% if p.anonymised_at %}<div class="mrow" style="opacity:.8">{% else %}<a class="mrow" href="{% url 'dashboard:household' programme.code p.household_id %}">{% endif %}<span class="grow"><strong{% if p.anonymised_at %} class="muted"{% endif %}>{% if p.anonymised_at %}ANONYMISED{% else %}{{ p.first_name }} {{ p.last_name }}{% endif %}</strong><span class="sub">{% if m.membership.left_on %}{% blocktranslate with d=m.membership.left_on|date:"j M Y" %}Left {{ d }}{% endblocktranslate %}{% else %}{% blocktranslate with d=m.membership.joined_on|date:"M Y" %}Since {{ d }}{% endblocktranslate %}{% endif %}</span></span><span class="small" style="text-align:right"><strong>{{ m.saved|floatformat:"0g" }}</strong>{% if not m.membership.left_on %}<span class="muted" style="display:block">{% if m.loan_balance %}{% blocktranslate with v=m.loan_balance|floatformat:"0g" %}Loan {{ v }}{% endblocktranslate %}{% else %}{% translate "No loan" %}{% endif %}</span>{% endif %}</span>{% if p.anonymised_at %}</div>{% else %}</a>{% endif %}
+        {% endwith %}{% endfor %}
+      </div>
+      {% if member_total > members|length %}<a href="?members=all#members" style="display:inline-block;margin-top:12px;font-size:14px;font-weight:600">{% blocktranslate with n=member_total %}Show all {{ n }} members{% endblocktranslate %}</a>{% endif %}
+    </section>
+    <section class="card" style="animation-delay:.3s">
+      <h2 style="margin-bottom:14px">{% translate "Ledger" %}</h2>
+      <div class="table-scroll desk-only"><table class="plain">
+        <thead><tr><th scope="col">{% translate "Date" %}</th><th scope="col">{% translate "Member" %}</th><th scope="col">{% translate "Entry" %}</th><th scope="col" class="num">{{ programme.currency }}</th></tr></thead>
+        <tbody>
+          {% for e in entries %}
+          <tr><td class="muted">{{ e.entry_date|date:"j M Y" }}</td><td>{% if e.member.anonymised_at %}<span class="muted">ANONYMISED</span>{% else %}{{ e.member.first_name }} {{ e.member.last_name }}{% endif %}</td><td><span class="badge {% if e.entry_type == 'saving' %}b-green{% elif e.entry_type == 'loan_repaid' %}b-blue{% else %}b-amber{% endif %}">{{ e.get_entry_type_display }}</span></td><td class="num">{{ e.amount|floatformat:"0g" }}</td></tr>
+          {% empty %}<tr><td colspan="4" class="muted">{% translate "No entries yet." %}</td></tr>{% endfor %}
+        </tbody>
+      </table></div>
+      <div class="mlist phone-only">
+        {% for e in entries %}<div class="mrow"><span class="badge {% if e.entry_type == 'saving' %}b-green{% elif e.entry_type == 'loan_repaid' %}b-blue{% else %}b-amber{% endif %}">{% if e.entry_type == 'saving' %}{% translate "Saving" %}{% elif e.entry_type == 'loan_repaid' %}{% translate "Repaid" %}{% else %}{% translate "Loan" %}{% endif %}</span><span class="grow"><strong>{% if e.member.anonymised_at %}ANONYMISED{% else %}{{ e.member.first_name }} {{ e.member.last_name }}{% endif %}</strong><span class="sub">{{ e.entry_date|date:"j M Y" }}</span></span><strong>{{ e.amount|floatformat:"0g" }}</strong></div>{% endfor %}
+      </div>
+      <p class="muted" style="font-size:13px;margin:12px 0 0"><span class="desk-only">{% translate "Entries arrive from the group’s weekly meeting record." %} </span>{% translate "Amounts are always positive; the entry type sets the direction." %}</p>
+    </section>
+  </div>
+</div>
+{% endblock %}

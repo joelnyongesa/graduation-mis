@@ -1,0 +1,11 @@
+{% extends "layouts/app.html" %}
+{% load i18n %}
+{% block content %}
+<div class="content">
+  <section class="card empty">
+    <span class="ill" style="background:var(--chip-soft);color:var(--primary)" aria-hidden="true">{% include "partials/icons.html" with i="savings" s=30 %}</span>
+    <h2 style="font-size:18px">{% translate "No savings groups yet" %}</h2>
+    <p class="muted" style="margin:0;font-size:14px;max-width:360px">{% translate "Savings groups in your areas will appear here once they are formed." %}</p>
+  </section>
+</div>
+{% endblock %}

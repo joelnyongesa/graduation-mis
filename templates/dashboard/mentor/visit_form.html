@@ -1,0 +1,48 @@
+{% extends "layouts/app.html" %}
+{% load i18n static %}
+{% comment %}Mentor visit form (wireframe 14). A plain POST form; HTMX is not needed.{% endcomment %}
+{% block head %}<link rel="stylesheet" href="{% static 'css/pages/mentor.css' %}">{% endblock %}
+{% block crumb %}<a href="{% url 'dashboard:mentor-home' programme.code %}">{% translate "Home" %}</a>{% endblock %}
+{% block subline %}<div class="muted" style="font-size:12px;margin-top:2px">{% blocktranslate with n=user_short %}Saved to your account, {{ n }}{% endblocktranslate %}</div>{% endblock %}
+{% block phone_back %}<a class="icon-btn" href="{% url 'dashboard:mentor-home' programme.code %}" aria-label="{% translate 'Back to home' %}">{% include "partials/icons.html" with i="back" s=20 %}</a>{% endblock %}
+{% block phone_eyebrow %}{% blocktranslate with n=user_short %}Saved to your account, {{ n }}{% endblocktranslate %}{% endblock %}
+{% block content %}
+<div class="content tight visit-wrap">
+  <form method="post" class="visit-form" aria-label="{% translate 'Record a mentor visit' %}" novalidate>
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="notice crit" role="alert">{% include "partials/icons.html" with i="alert" s=20 %}<div>{% for e in form.non_field_errors %}<span style="display:block">{{ e }}</span>{% endfor %}</div></div>{% endif %}
+    <div class="vcard">
+      <div class="vfield"><label for="id_business">{% translate "Business" %}</label>{{ form.business }}<span class="hint">{% translate "Only businesses in your areas are listed." %}</span>{% for e in form.business.errors %}<span class="field-error">{{ e }}</span>{% endfor %}</div>
+      <div class="vfield"><label for="id_visited_on">{% translate "Visit date" %}</label><input id="id_visited_on" name="visited_on" type="date" value="{% if form.visited_on.value.isoformat %}{{ form.visited_on.value.isoformat }}{% else %}{{ form.visited_on.value|default_if_none:'' }}{% endif %}"{% if form.visited_on.errors %} aria-invalid="true"{% endif %}><span class="hint">{% translate "One visit per business per day." %}</span>{% for e in form.visited_on.errors %}<span class="field-error">{{ e }}</span>{% endfor %}</div>
+    </div>
+    <fieldset class="vcard">
+      <legend class="vlegend">{% translate "Checklist" %}</legend>
+      {% for field in form.checklist_fields %}
+      <div class="q">
+        <span id="q-{{ field.name }}" style="font-size:15px">{{ field.label }}{% for e in field.errors %}<span class="field-error" style="display:block">{{ e }}</span>{% endfor %}</span>
+        <div class="yn" role="radiogroup" aria-labelledby="q-{{ field.name }}">
+          <input type="radio" id="{{ field.name }}-yes" name="{{ field.name }}" value="yes"{% if field.value == "yes" %} checked{% endif %}><label for="{{ field.name }}-yes">{% translate "Yes" %}</label>
+          <input type="radio" id="{{ field.name }}-no" name="{{ field.name }}" value="no"{% if field.value == "no" %} checked{% endif %}><label for="{{ field.name }}-no">{% translate "No" %}</label>
+        </div>
+      </div>
+      {% endfor %}
+    </fieldset>
+    <div class="vcard">
+      <div class="vfield"><label for="id_status">{% translate "Business status after visit" %}</label>{{ form.status }}</div>
+      <div class="vfield"><label for="id_notes">{% translate "Notes" %}</label>{{ form.notes }}</div>
+    </div>
+    <div class="answered" aria-live="polite"><span data-answered>{{ answered }}</span> {% blocktranslate with t=total_items %}of {{ t }} checklist items answered{% endblocktranslate %}</div>
+    <button class="submit" type="submit">{% translate "Save visit" %}</button>
+  </form>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+// Keeps the "N of 5 answered" count live. The server counts again on submit; this is a nicety.
+document.addEventListener("change", function (e) {
+  var form = e.target.form; if (!form || !form.classList.contains("visit-form")) return;
+  var names = {}; form.querySelectorAll(".yn input:checked").forEach(function (i) { names[i.name] = 1; });
+  var out = form.querySelector("[data-answered]"); if (out) out.textContent = Object.keys(names).length;
+});
+</script>
+{% endblock %}

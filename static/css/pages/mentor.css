@@ -1,0 +1,49 @@
+/* Field Mentor home and visit form (wireframes 13 and 14). Builds on app.css. */
+
+.mentor-hero{background:var(--nav);color:#fff;padding:24px 20px 22px;border-radius:20px;animation:rise .5s var(--ease) both}
+.mentor-hello{font-size:24px;color:#fff;display:none}
+.mentor-role{margin:2px 0 12px;color:var(--nav-text);font-size:14px}
+.mentor-areas{display:flex;gap:6px;flex-wrap:wrap}
+.mentor-chip{display:inline-flex;align-items:center;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.12);color:#fff;font-size:12px;font-weight:600}
+.mentor-stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:520px}
+.mentor-stat{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:12px}
+.mentor-stat .l{font-size:12px;color:var(--muted)}
+.mentor-stat .v{font-family:"Space Grotesk";font-size:24px;font-weight:600;font-variant-numeric:tabular-nums}
+.mentor-h2{font-size:16px;margin-bottom:10px}
+.mentor-list{display:flex;flex-direction:column;gap:8px;max-width:720px}
+.mentor-item{display:flex;gap:12px;align-items:center;padding:14px;background:var(--surface);border:1px solid var(--border);border-radius:14px;text-decoration:none;color:var(--text);min-height:64px;transition:transform .2s,box-shadow .2s;animation:rise .45s var(--ease) both}
+.mentor-item:hover{color:var(--text);border-color:var(--card-hover-border)}
+.mentor-item:active{transform:scale(.98)}
+.mentor-item:nth-child(2){animation-delay:.05s}.mentor-item:nth-child(3){animation-delay:.1s}.mentor-item:nth-child(4){animation-delay:.15s}
+.days{width:46px;height:46px;border-radius:12px;display:grid;place-items:center;text-align:center;font-size:11px;line-height:1.1;font-weight:600;flex:none;background:var(--chip-soft);color:var(--label)}
+.days.late{background:var(--warn-bg);color:var(--warn)}
+.days strong{display:block;font-family:"Space Grotesk";font-size:17px}
+
+/* visit form: phone-sized column at every width */
+.visit-wrap{max-width:560px}
+.visit-form{display:flex;flex-direction:column;gap:16px}
+.vcard{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:14px}
+fieldset.vcard{gap:0}
+.vlegend{padding:0;margin-bottom:4px;font-family:"Space Grotesk";font-size:16px;color:var(--text)}
+.vfield{display:flex;flex-direction:column;gap:6px}
+.vfield label{font-size:14px}
+.visit-form input,.visit-form select,.visit-form textarea{min-height:48px;border-radius:12px;padding:0 14px;font-size:16px}
+.visit-form textarea{padding:12px 14px;min-height:96px}
+.q{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
+.q:last-child{border-bottom:0}
+.answered{font-size:13px;color:var(--muted);text-align:center}
+.submit{display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;border:0;border-radius:14px;background:var(--primary);color:var(--on-primary);font:inherit;font-weight:700;font-size:16px;cursor:pointer;text-decoration:none;transition:background .2s,transform .15s}
+.submit:hover{background:var(--primary-hover);color:var(--on-primary)}
+.submit:active{transform:scale(.98)}
+.ok{display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px;padding:40px 20px;animation:pop .45s var(--ease) both}
+.ok .submit{margin-top:12px}
+.tick{width:84px;height:84px;border-radius:50%;background:var(--ok-bg);color:var(--primary);display:grid;place-items:center}
+.tick path{stroke-dasharray:30;stroke-dashoffset:30;animation:draw .5s .2s ease-out forwards}
+.again{font-weight:600;min-height:44px;display:inline-flex;align-items:center;text-decoration:none}
+@media (prefers-reduced-motion:reduce){.tick path{stroke-dashoffset:0}}
+
+@media (max-width:640px){
+  .mentor-hero{margin:-16px -16px 0;border-radius:0 0 24px 24px}
+  .mentor-hello{display:block;margin-top:2px}
+  .visit-wrap{max-width:none}
+}

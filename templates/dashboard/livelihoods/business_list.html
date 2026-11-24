@@ -1,0 +1,44 @@
+{% extends "layouts/app.html" %}
+{% load i18n static %}
+{% comment %}Businesses list (wireframe 07; phone M08).{% endcomment %}
+{% block head %}<link rel="stylesheet" href="{% static 'css/pages/livelihoods.css' %}">{% endblock %}
+{% block heading %}{% translate "Businesses" %} <span class="muted" style="font-size:16px;font-weight:500">{% blocktranslate with n=active_count %}{{ n }} active{% endblocktranslate %}</span>{% endblock %}
+{% block actions %}
+<form class="bar" method="get" role="search" action="{% url 'dashboard:businesses' programme.code %}">
+  {% if chosen.status %}<input type="hidden" name="status" value="{{ chosen.status }}">{% endif %}
+  {% if chosen.type %}<input type="hidden" name="type" value="{{ chosen.type }}">{% endif %}
+  <label for="bq" class="sr-only">{% translate "Search businesses" %}</label>
+  <input id="bq" type="search" name="q" value="{{ chosen.q }}" placeholder="{% translate 'Search name or code' %}">
+</form>
+{% if links.export_csv %}<a class="btn" href="{% url 'dashboard:export-businesses' programme.code %}">{% include "partials/icons.html" with i="download" s=16 %}{% translate "Export CSV" %}</a>{% endif %}
+{% endblock %}
+{% block phone_eyebrow %}{{ programme.short_name|default:programme.name }} · {% blocktranslate with n=active_count %}{{ n }} active{% endblocktranslate %}{% endblock %}
+{% block content %}
+<div class="content tight">
+  <form class="search phone-only" method="get" role="search" action="{% url 'dashboard:businesses' programme.code %}">
+    {% include "partials/icons.html" with i="search" s=18 %}
+    {% if chosen.status %}<input type="hidden" name="status" value="{{ chosen.status }}">{% endif %}
+    {% if chosen.type %}<input type="hidden" name="type" value="{{ chosen.type }}">{% endif %}
+    <label for="bq-phone" class="sr-only">{% translate "Search businesses" %}</label>
+    <input id="bq-phone" type="search" name="q" value="{{ chosen.q }}" placeholder="{% translate 'Name or code' %}">
+  </form>
+  <nav class="chips biz-filters" aria-label="{% translate 'Filter by status' %}">
+    {% for label, url, on in status_chips %}<a class="chip{% if on %} on{% endif %}" href="{{ url }}"{% if on %} aria-current="true"{% endif %}>{{ label }}</a>{% endfor %}
+    <span class="chip-sep desk-only" aria-hidden="true"></span>
+    {% for label, url, on in type_chips %}<a class="chip desk-only{% if on %} on{% endif %}" href="{{ url }}"{% if on %} aria-current="true"{% endif %}>{{ label }}</a>{% endfor %}
+  </nav>
+  {% if cards %}
+  <div class="biz-grid" id="biz-grid">
+    {% include "dashboard/livelihoods/_business_cards.html" with oob=False %}
+  </div>
+  {% else %}
+  <section class="card empty">
+    <span class="ill" style="background:var(--chip-soft);color:var(--primary)" aria-hidden="true">{% include "partials/icons.html" with i="search" s=30 %}</span>
+    <h2 style="font-size:18px">{% translate "No businesses match these filters" %}</h2>
+    <p class="muted" style="margin:0;font-size:14px;max-width:340px">{% translate "Try a different status or clear the search." %}</p>
+    <a class="btn" href="{% url 'dashboard:businesses' programme.code %}">{% translate "Clear filters" %}</a>
+  </section>
+  {% endif %}
+  <div id="biz-more" class="biz-more">{% if next_url %}<a class="btn" href="{{ next_url }}" hx-get="{{ next_url }}" hx-target="#biz-grid" hx-swap="beforeend"><span class="desk-only">{% translate "Load more businesses" %}</span><span class="phone-only">{% translate "Load more" %}</span></a>{% endif %}</div>
+</div>
+{% endblock %}

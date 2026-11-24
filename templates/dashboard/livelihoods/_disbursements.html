@@ -1,0 +1,33 @@
+{% load i18n dashboard %}{% comment %}Disbursements card with the inline Record tranche form (wireframe 08). Swapped by HTMX.{% endcomment %}
+<section class="card" style="animation-delay:.05s" id="disbursements">
+  <h2 class="split">{% translate "Disbursements" %}{% if can_add_tranche %} <a class="btn sm primary desk-only" href="{% url 'dashboard:business' programme.code business.pk %}?form=tranche#disbursements" hx-get="{% url 'dashboard:business' programme.code business.pk %}?form=tranche" hx-target="#disbursements" hx-swap="outerHTML" aria-expanded="false">{% translate "Record tranche" %}</a>{% endif %}</h2>
+  <div class="table-scroll desk-only">
+    <table class="plain">
+      <thead><tr><th scope="col">{% translate "Tranche" %}</th><th scope="col">{% translate "Date" %}</th><th scope="col">{% translate "Recorded by" %}</th><th scope="col" class="num">{% blocktranslate with c=programme.currency %}Amount ({{ c }}){% endblocktranslate %}</th></tr></thead>
+      <tbody>
+        {% for d, who in disbursements %}
+        <tr{% if d.tranche_number == saved_tranche %} class="new"{% endif %}><td>{{ d.tranche_number }}</td><td>{{ d.disbursed_on|date:"j M Y" }}</td><td class="muted">{{ who }}</td><td class="num">{{ d.amount|floatformat:"2g" }}</td></tr>
+        {% empty %}<tr><td colspan="4" class="muted">{% translate "No tranches recorded yet." %}</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="phone-only">
+    {% for d, who in disbursements %}
+    <div class="tranche-row{% if d.tranche_number == saved_tranche %} flash{% endif %}"><span><strong>{% blocktranslate with n=d.tranche_number %}Tranche {{ n }}{% endblocktranslate %}</strong><br><span class="muted small">{{ d.disbursed_on|date:"j M Y" }} · {{ who }}</span></span><strong>{{ d.amount|money:programme.currency }}</strong></div>
+    {% empty %}<p class="muted small">{% translate "No tranches recorded yet." %}</p>{% endfor %}
+  </div>
+  {% if error_tranche %}
+  <div class="notice crit" role="alert" style="margin-top:14px">{% include "partials/icons.html" with i="alert" s=20 %}<div><strong>{% blocktranslate with n=error_tranche %}Tranche {{ n }} could not be saved{% endblocktranslate %}</strong>{% for e in tranche_form.non_field_errors %}<br><span style="font-size:14px">{{ e }}</span>{% endfor %}</div></div>
+  {% endif %}
+  {% if show_tranche_form %}
+  <form class="inline-form" method="post" action="{% url 'dashboard:record-tranche' programme.code business.pk %}" hx-post="{% url 'dashboard:record-tranche' programme.code business.pk %}" hx-target="#disbursements" hx-swap="outerHTML" aria-label="{% blocktranslate with n=next_tranche %}Record tranche {{ n }}{% endblocktranslate %}">
+    {% csrf_token %}
+    <div class="field"><label for="amt">{% blocktranslate with c=programme.currency %}Amount ({{ c }}){% endblocktranslate %}</label><input id="amt" name="amount" inputmode="decimal" value="{{ tranche_form.amount.value|default_if_none:'' }}"{% if tranche_form.amount.errors %} aria-invalid="true" aria-describedby="amt-e"{% endif %}>{% for e in tranche_form.amount.errors %}<span class="field-error" id="amt-e">{{ e }}</span>{% endfor %}</div>
+    <div class="field"><label for="dt">{% translate "Disbursed on" %}</label><input id="dt" name="disbursed_on" type="date" value="{{ tranche_form.disbursed_on.value|date:'Y-m-d'|default:tranche_form.disbursed_on.value|default_if_none:'' }}"{% if tranche_form.disbursed_on.errors %} aria-invalid="true" aria-describedby="dt-e"{% endif %}>{% for e in tranche_form.disbursed_on.errors %}<span class="field-error" id="dt-e">{{ e }}</span>{% endfor %}</div>
+    <div class="tranche-actions"><button class="btn primary" type="submit">{% blocktranslate with n=next_tranche %}Save tranche {{ n }}{% endblocktranslate %}</button><a class="btn" href="{% url 'dashboard:business' programme.code business.pk %}#disbursements" hx-get="{% url 'dashboard:business' programme.code business.pk %}?form=" hx-target="#disbursements" hx-swap="outerHTML">{% translate "Cancel" %}</a></div>
+    <p class="muted" style="font-size:12px;margin:0;flex-basis:100%">{% translate "Recorded only; no money moves. Each tranche number can be used once per business." %}</p>
+  </form>
+  {% endif %}
+  {% if can_add_tranche %}<a class="btn primary block phone-only" style="margin-top:12px" href="{% url 'dashboard:business' programme.code business.pk %}?form=tranche#disbursements" hx-get="{% url 'dashboard:business' programme.code business.pk %}?form=tranche" hx-target="#disbursements" hx-swap="outerHTML">{% blocktranslate with n=next_tranche %}Record tranche {{ n }}{% endblocktranslate %}</a>{% endif %}
+  {% if saved_tranche %}<p role="status" class="status-msg">{% if all_recorded %}{% blocktranslate with n=saved_tranche %}Tranche {{ n }} saved. All seed capital for this business is now recorded.{% endblocktranslate %}{% else %}{% blocktranslate with n=saved_tranche %}Tranche {{ n }} saved.{% endblocktranslate %}{% endif %}</p>{% endif %}
+</section>

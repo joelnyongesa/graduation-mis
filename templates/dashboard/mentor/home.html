@@ -1,0 +1,34 @@
+{% extends "layouts/app.html" %}
+{% load i18n static %}
+{% comment %}Field Mentor home (wireframe 13). Phone-first; on wider screens it sits in the app shell.{% endcomment %}
+{% block head %}<link rel="stylesheet" href="{% static 'css/pages/mentor.css' %}">{% endblock %}
+{% block heading %}{{ greeting }}, {{ first_name }}{% endblock %}
+{% block phone_heading %}{% translate "Home" %}{% endblock %}
+{% block content %}
+<div class="content tight mentor">
+  <header class="mentor-hero">
+    <h1 class="mentor-hello">{{ greeting }}, {{ first_name }}</h1>
+    <p class="mentor-role">{{ role_label }} · {% blocktranslate with p=programme.short_name|default:programme.name %}{{ p }} programme{% endblocktranslate %}</p>
+    {% if areas %}<div class="mentor-areas" aria-label="{% translate 'Your assigned areas' %}">{% for name in areas %}<span class="mentor-chip">{{ name }}</span>{% endfor %}</div>{% endif %}
+  </header>
+  <section class="mentor-stats">
+    <div class="mentor-stat"><div class="l">{% translate "Visits this month" %}</div><div class="v">{{ visits_this_month }}</div></div>
+    <div class="mentor-stat"><div class="l">{% translate "Businesses" %}</div><div class="v">{{ business_count }}</div></div>
+  </section>
+  <section>
+    <h2 class="mentor-h2">{% translate "Visits due" %}</h2>
+    <div class="mentor-list">
+      {% for row in rows %}{% with b=row.business %}
+      <a class="mentor-item" href="{% url 'dashboard:visit-new' programme.code %}?business={{ b.pk }}">
+        <span class="days{% if row.late %} late{% endif %}"><span><strong>{{ row.days }}</strong>{% translate "days" %}</span></span>
+        <span style="flex:1;min-width:0"><strong style="font-size:15px">{{ b.name }}</strong><br><span class="muted" style="font-size:13px">{% if b.status == "struggling" %}{% translate "Struggling" %}{% else %}{{ b.get_type_display }}{% endif %} · {% if row.pending_tranche and b.status != "struggling" %}{% blocktranslate with n=row.pending_tranche %}tranche {{ n }} pending{% endblocktranslate %}{% else %}{% blocktranslate count n=b.owner_count %}{{ n }} owner{% plural %}{{ n }} owners{% endblocktranslate %}{% endif %}</span></span>
+        {% include "partials/icons.html" with i="chev" s=18 %}
+      </a>
+      {% endwith %}{% empty %}
+      <div class="card empty"><span class="ill" style="background:var(--chip-soft);color:var(--primary)" aria-hidden="true">{% include "partials/icons.html" with i="businesses" s=30 %}</span><h2 style="font-size:17px">{% translate "No businesses in your areas yet" %}</h2></div>
+      {% endfor %}
+    </div>
+  </section>
+  <p class="muted" style="font-size:12px;margin:0">{% translate "You only see businesses in your assigned areas. For visits without signal, use the KoboCollect form; it syncs here automatically." %}</p>
+</div>
+{% endblock %}

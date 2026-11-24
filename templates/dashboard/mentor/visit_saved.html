@@ -1,0 +1,17 @@
+{% extends "layouts/app.html" %}
+{% load i18n static %}
+{% comment %}Visit saved (wireframe 14, success state).{% endcomment %}
+{% block head %}<link rel="stylesheet" href="{% static 'css/pages/mentor.css' %}">{% endblock %}
+{% block crumb %}<a href="{% url 'dashboard:mentor-home' programme.code %}">{% translate "Home" %}</a>{% endblock %}
+{% block phone_back %}<a class="icon-btn" href="{% url 'dashboard:mentor-home' programme.code %}" aria-label="{% translate 'Back to home' %}">{% include "partials/icons.html" with i="back" s=20 %}</a>{% endblock %}
+{% block content %}
+<div class="content tight visit-wrap">
+  <div class="ok" role="status">
+    <span class="tick" aria-hidden="true"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"></path></svg></span>
+    <h2 style="font-size:22px">{% translate "Visit saved" %}</h2>
+    <p class="muted" style="margin:0;font-size:15px">{% blocktranslate with b=visit.business.name d=visit.visited_on|date:"j M Y" %}{{ b }} · {{ d }}. It now shows on the business record.{% endblocktranslate %}</p>
+    <a class="submit" href="{% url 'dashboard:mentor-home' programme.code %}">{% translate "Back to visits due" %}</a>
+    <a class="again" href="{% url 'dashboard:visit-new' programme.code %}">{% translate "Record another visit" %}</a>
+  </div>
+</div>
+{% endblock %}

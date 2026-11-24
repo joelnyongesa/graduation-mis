@@ -1,0 +1,56 @@
+{% extends "layouts/app.html" %}
+{% load i18n static dashboard %}
+{% comment %}Business detail (wireframe 08; phone M09; dark D-BusinessDetail).{% endcomment %}
+{% block head %}<link rel="stylesheet" href="{% static 'css/pages/livelihoods.css' %}">{% endblock %}
+{% block crumb %}<a href="{% url 'dashboard:businesses' programme.code %}">{% translate "Businesses" %}</a> / {{ business.code }}{% endblock %}
+{% block heading_after %}<span class="badge {% if business.status == 'active' %}b-green{% elif business.status == 'struggling' %}b-amber{% else %}b-gray{% endif %}">{{ business.get_status_display }}</span>{% endblock %}
+{% block subline %}<div class="muted" style="font-size:13px;margin-top:2px">{{ business.get_type_display }} · {% translate "started" %} {{ business.start_date|date:"j M Y" }}{% if area_path %} · {{ area_path }}{% endif %}</div>{% endblock %}
+{% block actions %}
+{% if links.disburse %}
+<details class="status-menu" id="status">
+  <summary class="btn">{% translate "Change status" %}</summary>
+  <form class="status-pop" method="post" action="{% url 'dashboard:business-status' programme.code business.pk %}">
+    {% csrf_token %}
+    <label for="id_status">{% translate "Status" %}</label>
+    {{ status_form.status }}
+    <button class="btn primary sm" type="submit">{% translate "Save status" %}</button>
+  </form>
+</details>
+{% endif %}
+{% endblock %}
+{% block phone_back %}<a class="icon-btn" href="{% url 'dashboard:businesses' programme.code %}" aria-label="{% translate 'Back to businesses' %}">{% include "partials/icons.html" with i="back" s=20 %}</a>{% endblock %}
+{% block phone_eyebrow %}<span class="mono">{{ business.code }}</span>{% endblock %}
+{% block content %}
+<div class="content cols">
+  <div class="phone-only phone-flex" style="gap:8px;flex-wrap:wrap;align-items:center"><span class="badge dot {% if business.status == 'active' %}b-green{% elif business.status == 'struggling' %}b-amber{% else %}b-gray{% endif %}">{{ business.get_status_display }}</span><span class="muted small">{{ business.get_type_display }} · {% translate "since" %} {{ business.start_date|date:"j M Y" }}</span></div>
+  <section class="card span2 biz-stats-card">
+    <div class="stats">
+      <div class="stat"><div class="l">{% translate "Seed capital disbursed" %}</div><div class="v">{{ business.disbursed_total|money:programme.currency }}</div></div>
+      <div class="stat"><div class="l">{% translate "Tranches" %}</div><div class="v">{% blocktranslate with n=business.tranche_count total=planned %}{{ n }} of {{ total }}{% endblocktranslate %}</div></div>
+      <div class="stat"><div class="l">{% translate "Mentor visits" %}</div><div class="v">{{ business.visit_count }}</div></div>
+      <div class="stat"><div class="l">{% translate "Last visit" %}</div><div class="v">{% if business.last_visit %}{{ business.last_visit|date:"j M Y" }}{% else %}—{% endif %}</div></div>
+    </div>
+  </section>
+  {% include "dashboard/livelihoods/_disbursements.html" %}
+  <section class="card" style="animation-delay:.1s">
+    <h2 class="split">{% blocktranslate count n=owners|length %}Owner{% plural %}Owners{% endblocktranslate %} <span class="note desk-only">{% translate "1–3 per business" %}</span></h2>
+    {% for owner in owners %}
+    <a class="owner" href="{% url 'dashboard:household' programme.code owner.household_id %}"><span class="ini" aria-hidden="true">{{ owner.first_name|slice:":1"|upper }}{{ owner.last_name|slice:":1"|upper }}</span><span style="flex:1;min-width:0"><strong>{{ owner.first_name }} {{ owner.last_name }}</strong><br><span class="muted" style="font-size:13px"><span class="mono">{{ owner.code }}</span> · {% translate "cohort" %} {{ owner.cohort.name }}</span></span><span class="badge {% if owner.status == 'active' %}b-green{% elif owner.status == 'enrolled' %}b-blue{% elif owner.status == 'exited' %}b-red{% else %}b-gray{% endif %}">{{ owner.get_status_display }}</span></a>
+    {% empty %}<p class="muted small">{% translate "No owners recorded." %}</p>{% endfor %}
+    {% if group_membership %}
+    <h3 style="font-size:15px;margin:18px 0 6px">{% translate "Savings group" %}</h3>
+    <a href="{% url 'dashboard:savings-group' programme.code group_membership.group_id %}" style="font-weight:600">{{ group_membership.group.name }}</a> <span class="muted" style="font-size:13px">· {% translate "member since" %} {{ group_membership.joined_on|date:"j M Y" }}</span>
+    {% endif %}
+  </section>
+  <section class="card span2" style="animation-delay:.15s">
+    <h2 class="split">{% translate "Mentor visits" %} <span class="note desk-only">{% translate "Recorded by Field Mentors on their phones" %}</span></h2>
+    {% for row in visits %}
+    <div class="visit"><span class="vdot desk-only" aria-hidden="true"></span><div style="flex:1;min-width:0">
+      <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><strong>{{ row.visit.visited_on|date:"j M Y" }}<span class="desk-only"> · {{ row.mentor }}</span></strong><span class="badge {% if row.visit.source == 'kobo' %}b-blue{% else %}b-gray{% endif %}">{{ row.visit.get_source_display }}</span></div>
+      {% if row.visit.notes %}<p style="margin:4px 0 0;font-size:14px">{{ row.visit.notes }}</p>{% endif %}
+      <div class="checks">{% for label, done in row.checks %}<span class="ck{% if not done %} no{% endif %}">{{ label }} {% if done %}✓{% else %}✗{% endif %}</span>{% endfor %}</div>
+    </div></div>
+    {% empty %}<p class="muted small">{% translate "No visits yet." %}</p>{% endfor %}
+  </section>
+</div>
+{% endblock %}

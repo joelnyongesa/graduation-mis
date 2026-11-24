@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% load i18n static %}
+{% comment %}Enrol participant (wireframes 06, M07): its own top bar, steps on the left, one panel.{% endcomment %}
+{% block title %}{% translate "Enrol participant" %} · {{ programme.name }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'css/pages/enrol.css' %}"><script src="{% static 'js/enrol.js' %}" defer></script>{% endblock %}
+{% block body %}
+<div class="enrol">
+<header class="enrol-top desk-only">
+  <div><div class="muted" style="font-size:13px">{{ programme.short_name|default:programme.name }} {% translate "programme" %} · {% translate "Households" %}</div><h1 style="font-size:22px">{% translate "Enrol participant" %}</h1></div>
+  <a class="btn" href="{% url 'dashboard:households' programme.code %}">{% translate "Cancel" %}</a>
+</header>
+<header class="appbar">
+  <a class="icon-btn" href="{% url 'dashboard:households' programme.code %}" aria-label="{% translate 'Cancel enrolment' %}">{% include "partials/icons.html" with i="cross" s=20 %}</a>
+  <div class="ttl"><span class="eyebrow" id="enrol-eyebrow" data-template="{% translate 'Step %n of 5 · %name' %}">{% translate "Step 1 of 5" %} · {{ steps.0 }}</span><h1>{% translate "Enrol participant" %}</h1></div>
+  {% include "partials/theme_toggle.html" %}
+</header>
+<div class="enrol-segs phone-only-flex" aria-hidden="true">{% for s in steps %}<span{% if forloop.first %} class="on"{% endif %}></span>{% endfor %}</div>
+<main class="enrol-wrap" id="main">
+  <ol class="enrol-steps" aria-label="{% translate 'Enrolment steps' %}">
+    {% for s in steps %}<li data-name="{{ s }}"{% if forloop.counter0 == start_step %} class="cur" aria-current="step"{% endif %}><span class="num">{{ forloop.counter }}</span><span class="lbl">{{ s }}</span></li>{% endfor %}
+  </ol>
+  <form id="enrol-form" class="enrol-panels" method="post" action="{% url 'dashboard:enrol' programme.code %}" data-start="{{ start_step }}" novalidate>
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="notice crit" role="alert">{% include "partials/icons.html" with i="alert" s=18 %}<div>{% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div></div>{% endif %}
+
+    <section class="enrol-panel" data-step="0" aria-labelledby="h0">
+      <h2 id="h0">{% translate "Informed consent" %}</h2>
+      <p class="muted lead">{% translate "A participant cannot be enrolled without recorded consent. Read the consent script to the participant in a language they understand." %}</p>
+      <div class="grid2">
+        <div class="field"><label for="{{ form.consent_version.id_for_label }}">{{ form.consent_version.label }}</label>{{ form.consent_version }}{% for e in form.consent_version.errors %}<span class="field-error">{{ e }}</span>{% endfor %}</div>
+        <div class="field"><label for="{{ form.obtained_on.id_for_label }}">{{ form.obtained_on.label }}</label>{{ form.obtained_on }}{% for e in form.obtained_on.errors %}<span class="field-error">{{ e }}</span>{% endfor %}</div>
+      </div>
+      <fieldset class="enrol-method"><legend>{{ form.method.label }}</legend>
+        <div class="radios">{% for radio in form.method %}<label class="radio" for="{{ radio.id_for_label }}">{{ radio.tag }}{{ radio.choice_label }}</label>{% endfor %}</div>
+      </fieldset>
+      <label class="enrol-consent" for="{{ form.consent_given.id_for_label }}">{{ form.consent_given }}<span><strong style="font-size:14px">{{ form.consent_given.label }}</strong><br><span class="hint">{% blocktranslate with who=recorder %}Recorded against your account ({{ who }}) with the date above.{% endblocktranslate %}</span></span></label>
+      {% for e in form.consent_given.errors %}<span class="field-error">{{ e }}</span>{% endfor %}
+      <div class="foot js-only"><span></span><button class="btn primary" type="button" data-go="next" data-needs-consent>{% translate "Continue" %}</button></div>
+    </section>
+
+    <section class="enrol-panel" data-step="1" aria-labelledby="h1">
+      <h2 id="h1">{% translate "Household and location" %}</h2>
+      <p class="muted lead">{% translate "Location levels come from this programme’s configuration. Households must sit at the lowest level." %}</p>
+      <div class="grid2">
+        {% include "dashboard/enrol/_location.html" %}
+        <div class="field"><label for="{{ form.household_size.id_for_label }}">{{ form.household_size.label }}</label>{{ form.household_size }}{% for e in form.household_size.errors %}<span class="field-error">{{ e }}</span>{% endfor %}</div>
+        <div class="field"><label for="{{ form.cohort.id_for_label }}">{{ form.cohort.label }}</label>{{ form.cohort }}{% for e in form.cohort.errors %}<span class="field-error">{{ e }}</span>{% endfor %}</div>
+      </div>
+      <div class="foot js-only"><button class="btn" type="button" data-go="back">{% translate "Back" %}</button><button class="btn primary" type="button" data-go="next">{% translate "Continue" %}</button></div>
+    </section>
+
+    <section class="enrol-panel" data-step="2" aria-labelledby="h2">
+      <h2 id="h2">{% translate "Eligibility" %}</h2>
+      <p class="muted lead">{% translate "Questions are configured per programme and validated against its schema." %}</p>
+      <div class="grid2" hx-get="{% url 'dashboard:enrol-score' programme.code %}" hx-trigger="change" hx-target="#enrol-score" hx-swap="outerHTML" hx-include="[name^='q_']">
+        {% for field in questions %}<div class="field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% for e in field.errors %}<span class="field-error">{{ e }}</span>{% endfor %}</div>{% endfor %}
+      </div>
+      {% include "dashboard/enrol/_score.html" %}
+      <div class="foot js-only"><button class="btn" type="button" data-go="back">{% translate "Back" %}</button><button class="btn primary" type="button" data-go="next">{% translate "Continue" %}</button></div>
+    </section>
+
+    <section class="enrol-panel" data-step="3" aria-labelledby="h3">
+      <h2 id="h3">{% translate "Participant" %}</h2>
+      <p class="muted lead">{% translate "Only the fields the programme needs. Identity fields are stored separately and masked everywhere else." %}</p>
+      <div class="grid2">
+        <div class="field"><label for="{{ form.first_name.id_for_label }}">{{ form.first_name.label }}</label>{{ form.first_name }}{% for e in form.first_name.errors %}<span class="field-error">{{ e }}</span>{% endfor %}</div>
+        <div class="field"><label for="{{ form.last_name.id_for_label }}">{{ form.last_name.label }}</label>{{ form.last_name }}{% for e in form.last_name.errors %}<span class="field-error">{{ e }}</span>{% endfor %}</div>
+        <div class="field"><label for="{{ form.sex.id_for_label }}">{{ form.sex.label }}</label>{{ form.sex }}{% for e in form.sex.errors %}<span class="field-error">{{ e }}</span>{% endfor %}</div>
+        <div class="field"><label for="{{ form.year_of_birth.id_for_label }}">{{ form.year_of_birth.label }}</label>{{ form.year_of_birth }}{% for e in form.year_of_birth.errors %}<span class="field-error">{{ e }}</span>{% endfor %}</div>
+        <div class="field"><label for="{{ form.national_id.id_for_label }}">{{ form.national_id.label }} <span class="hint">· {% translate "restricted" %}</span></label>{{ form.national_id }}{% for e in form.national_id.errors %}<span class="field-error">{{ e }}</span>{% endfor %}</div>
+        <div class="field"><label for="{{ form.phone_number.id_for_label }}">{{ form.phone_number.label }} <span class="hint">· {% translate "restricted" %}</span></label>{{ form.phone_number }}{% for e in form.phone_number.errors %}<span class="field-error">{{ e }}</span>{% endfor %}</div>
+      </div>
+      <div class="foot js-only"><button class="btn" type="button" data-go="back">{% translate "Back" %}</button><button class="btn primary" type="button" data-go="next">{% translate "Review" %}</button></div>
+    </section>
+
+    <section class="enrol-panel" data-step="4" aria-labelledby="h4">
+      <h2 id="h4">{% translate "Review and enrol" %}</h2>
+      <p class="muted lead">{% blocktranslate with c=code_example %}A code like {{ c }} is assigned when you confirm.{% endblocktranslate %}</p>
+      <dl class="review js-review">
+        <dt>{% translate "Consent" %}</dt><dd data-review="consent">—</dd>
+        <dt>{% translate "Location" %}</dt><dd data-review="location">—</dd>
+        <dt>{% translate "Household" %}</dt><dd data-review="household" data-people="{% translate 'people' %}" data-cohort="{% translate 'cohort' %}">—</dd>
+        <dt>{% translate "Eligibility" %}</dt><dd data-review="eligibility">—</dd>
+        <dt>{% translate "Participant" %}</dt><dd data-review="participant">—</dd>
+        <dt>{% translate "Identity" %}</dt><dd data-review="identity" data-yes="{% translate 'National ID and phone captured (masked)' %}" data-some="{% translate 'Captured (masked)' %}" data-no="{% translate 'Not captured' %}">—</dd>
+      </dl>
+      <noscript><p class="muted" style="font-size:14px">{% translate "Check the answers above, then confirm." %}</p></noscript>
+      <div class="foot"><button class="btn js-only" type="button" data-go="back">{% translate "Back" %}</button><button class="btn primary" type="submit">{% translate "Confirm enrolment" %}</button></div>
+    </section>
+  </form>
+</main>
+</div>
+{% endblock %}

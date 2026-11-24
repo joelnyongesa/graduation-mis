@@ -1,0 +1,49 @@
+{% load i18n %}{% with level=programme.admin_level_names|last %}
+{% if request.htmx %}<span id="hh-count" class="count desk-only" aria-live="polite" hx-swap-oob="true">{% blocktranslate count n=rows|length %}{{ n }} shown on this page{% plural %}{{ n }} shown on this page{% endblocktranslate %}</span>{% endif %}
+{% if rows %}
+<p class="muted small phone-only" aria-live="polite">{% blocktranslate count n=page.paginator.count %}{{ n }} household shown{% plural %}{{ n }} households shown{% endblocktranslate %}</p>
+<div class="table-wrap desk-only">
+  <table>
+    <caption class="sr">{% blocktranslate with p=programme.short_name|default:programme.name %}Households in the {{ p }} programme{% endblocktranslate %}</caption>
+    <thead><tr><th scope="col">{% translate "Code" %}</th><th scope="col">{% translate "Participant" %}</th><th scope="col">{{ level }}</th><th scope="col">{% translate "Cohort" %}</th><th scope="col" class="num">{% translate "Size" %}</th><th scope="col" class="num">{% translate "Eligibility" %}</th><th scope="col">{% translate "Status" %}</th><th scope="col">{% translate "Latest survey" %}</th></tr></thead>
+    <tbody>
+      {% for r in rows %}
+      <tr>
+        <td class="code"><a href="{% url 'dashboard:household' programme.code r.household.pk %}">{{ r.household.code }}</a></td>
+        <td style="font-weight:600">{{ r.name }}</td>
+        <td class="muted">{{ r.household.area.name }}</td>
+        <td>{{ r.cohort }}</td>
+        <td class="num">{{ r.household.size }}</td>
+        <td class="num">{{ r.household.eligibility_score }}</td>
+        <td><span class="badge dot {{ r.badge }}">{{ r.status }}</span></td>
+        <td class="muted">{% if r.survey %}{{ r.survey.conducted_on|date:"d M Y" }} · {{ r.survey_label }}{% else %}—{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+<div class="mlist phone-only hh-cards">
+  {% for r in rows %}
+  <a class="mrow" href="{% url 'dashboard:household' programme.code r.household.pk %}" style="align-items:flex-start">
+    <span class="grow"><strong>{{ r.name }}</strong><span class="mono muted small">{{ r.household.code }}</span><span class="small muted" style="display:block;margin-top:4px">{{ r.household.area.name }} · {{ r.cohort }} · {% blocktranslate count n=r.household.size %}{{ n }} person{% plural %}{{ n }} people{% endblocktranslate %}</span></span>
+    <span style="display:flex;flex-direction:column;align-items:flex-end;gap:6px"><span class="badge dot {{ r.badge }}">{{ r.status }}</span><span class="small muted">{% if r.survey %}{{ r.survey_label }}{% else %}{% translate "No survey" %}{% endif %}</span></span>
+  </a>
+  {% endfor %}
+</div>
+<div class="pager">
+  <span class="muted desk-only">{% blocktranslate with a=page.start_index b=page.end_index n=page.paginator.count %}Showing {{ a }}–{{ b }} of {{ n }}{% endblocktranslate %}</span>
+  <div class="btns desk-only">
+    <button class="btn" type="submit" form="hh-filters" name="page" value="{% if page.has_previous %}{{ page.previous_page_number }}{% else %}1{% endif %}"{% if not page.has_previous %} disabled aria-disabled="true"{% endif %}>{% translate "Previous" %}</button>
+    <button class="btn" type="submit" form="hh-filters" name="page" value="{% if page.has_next %}{{ page.next_page_number }}{% else %}{{ page.number }}{% endif %}"{% if not page.has_next %} disabled aria-disabled="true"{% endif %}>{% translate "Next" %}</button>
+  </div>
+  {% if page.has_next %}<button class="btn phone-only hh-load-more" type="submit" form="hh-filters" name="page" value="{{ page.next_page_number }}">{% translate "Load more" %}</button>{% endif %}
+</div>
+{% else %}
+<section class="card empty" aria-label="{% translate 'No results' %}">
+  <span class="ill" style="background:var(--chip-soft);color:var(--primary)" aria-hidden="true">{% include "partials/icons.html" with i="search" s=30 %}</span>
+  <h2 style="font-size:18px">{% translate "No households match these filters" %}</h2>
+  <p class="muted" style="margin:0;font-size:14px;max-width:340px">{% translate "Try a different cohort or clear the status filter." %}</p>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center"><a class="btn" href="{% url 'dashboard:households' programme.code %}">{% translate "Clear filters" %}</a>{% if links.enrol %}<a class="btn primary" href="{% url 'dashboard:enrol' programme.code %}">{% translate "Enrol participant" %}</a>{% endif %}</div>
+</section>
+{% endif %}
+{% endwith %}

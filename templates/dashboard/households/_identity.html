@@ -1,0 +1,36 @@
+{% load i18n %}{% comment %}Participant card (board 05, M06). Swapped in place by the reveal (HTMX); a full page without JS.{% endcomment %}
+<section class="card" id="identity">
+  <h2 style="margin-bottom:14px">{% translate "Participant" %}</h2>
+  {% if primary %}
+  <dl class="kv">
+    <dt class="desk-only">{% translate "Code" %}</dt><dd class="mono desk-only">{{ primary.code }}</dd>
+    <dt>{% translate "Sex · year of birth" %}</dt><dd>{{ primary.get_sex_display }} · {{ primary.year_of_birth }}</dd>
+    <dt class="desk-only">{% translate "Household size" %}</dt><dd class="desk-only">{{ household.size }}</dd>
+    {% if links.identity %}
+    <dt>{% translate "National ID" %}</dt>
+    <dd class="id-cell"><span class="mono">{% if revealed and not revealed.none %}{{ revealed.national_id|default:"—" }}{% else %}{{ identity.national_id|default:"—" }}{% endif %}</span></dd>
+    <dt>{% translate "Phone" %}</dt>
+    <dd class="mono">{% if revealed and not revealed.none %}{{ revealed.phone_number|default:"—" }}{% else %}{{ identity.phone_number|default:"—" }}{% endif %}</dd>
+    {% endif %}
+  </dl>
+  {% if revealed %}
+    {% if revealed.none %}<p class="muted small" style="margin:12px 0 0">{% translate "This participant has no identity record." %}</p>
+    {% else %}<p class="muted small" style="margin:12px 0 0">{% blocktranslate with when=revealed.entry.timestamp|date:"j M Y, H:i T" n=revealed.entry.pk %}Revealed {{ when }} · logged as audit event #{{ n }}{% endblocktranslate %}</p>{% endif %}
+  {% elif links.reveal and identity %}
+  <details class="reveal-wrap">
+    <summary class="btn sm reveal-btn"><span class="desk-only">{% translate "Reveal" %}</span><span class="phone-only">{% translate "Reveal identity…" %}</span></summary>
+    <form class="reveal" role="region" aria-label="{% translate 'Reveal identity' %}" method="post" action="{% url 'dashboard:reveal' programme.code primary.pk %}"
+          hx-post="{% url 'dashboard:reveal' programme.code primary.pk %}" hx-target="#identity" hx-swap="outerHTML">
+      {% csrf_token %}
+      <div style="display:flex;gap:10px;font-size:14px;color:var(--warn)">{% include "partials/icons.html" with i="warn" s=18 %}<span style="color:var(--text)">{% translate "Revealing identity data is recorded in the audit log with your name, the time and the reason." %}</span></div>
+      <label for="why-{{ primary.pk }}">{% translate "Reason" %}</label>
+      <select id="why-{{ primary.pk }}" name="reason">{% for value, label in reveal_form.fields.reason.choices %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select>
+      <div style="display:flex;gap:8px"><button class="btn primary sm" type="submit">{% translate "Reveal for this session" %}</button><button class="btn sm" type="button" onclick="this.closest('details').open=false">{% translate "Cancel" %}</button></div>
+    </form>
+  </details>
+  {% endif %}
+  {% if people|length > 1 %}<p class="muted small" style="margin:12px 0 0">{% blocktranslate count n=people|length|add:"-1" %}{{ n }} more participant in this household.{% plural %}{{ n }} more participants in this household.{% endblocktranslate %}</p>{% endif %}
+  {% else %}
+  <p class="muted">{% translate "No participant is enrolled in this household." %}</p>
+  {% endif %}
+</section>

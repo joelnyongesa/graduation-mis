@@ -12,6 +12,7 @@ from datetime import datetime
 from typing import Any
 from zoneinfo import ZoneInfo
 
+from auditlog.context import set_actor
 from auditlog.models import LogEntry
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import models, transaction
@@ -27,6 +28,7 @@ from apps.core.services import next_code
 from .models import (
     Cohort,
     ConsentRecord,
+    ExitReason,
     Household,
     Participant,
     ParticipantIdentity,
@@ -251,3 +253,67 @@ def reveal_identity(
     )
     logger.info("Identity field %s revealed for participant %s", field, participant.code)
     return value
+
+
+ANONYMISED = "ANONYMISED"
+
+
+def _require_in_scope(by: User, participant: Participant) -> None:
+    """ENROL_PARTICIPANT in the participant's programme, and the participant within scope."""
+    programme = participant.household.programme
+    membership = require(by, programme, Capability.ENROL_PARTICIPANT)
+    in_scope = scope_to_membership(
+        Participant.objects.filter(pk=participant.pk, household__programme=programme),
+        membership,
+        area_field="household__area",
+    )
+    if not in_scope.exists():
+        raise PermissionDenied
+
+
+@transaction.atomic
+def anonymise_participant(participant: Participant, reason: str, *, by: User) -> Participant:
+    """Exit a participant and anonymise them (SPEC.md §8.7).
+
+    Names become ANONYMISED, the ParticipantIdentity row (national ID, phone) is deleted, the
+    status becomes Exited with `reason`, and `anonymised_at` is set. Household, business, savings
+    and survey records are kept for statistics. Requires ENROL_PARTICIPANT (the roles that enrol
+    are the roles that exit). Cannot be undone; a second call raises ValidationError.
+    """
+    _require_in_scope(by, participant)
+    locked = Participant.objects.select_for_update().get(pk=participant.pk)
+    if locked.anonymised_at is not None:
+        raise ValidationError(_("This participant is already anonymised."), code="anonymised")
+    exit_reason = ExitReason(reason)  # ValueError for an unknown reason
+    locked.first_name = ANONYMISED
+    locked.last_name = ANONYMISED
+    locked.status = ParticipantStatus.EXITED
+    locked.exit_reason = exit_reason
+    locked.anonymised_at = timezone.now()
+    locked.full_clean()
+    with set_actor(by):
+        ParticipantIdentity.objects.filter(participant=locked).delete()
+        locked.save()
+    logger.info("Participant %s exited (%s) and anonymised", locked.code, exit_reason.value)
+    participant.refresh_from_db()
+    return participant
+
+
+@transaction.atomic
+def withdraw_consent(participant: Participant, *, by: User) -> Participant:
+    """Record that consent was withdrawn, then exit and anonymise the participant (§8.8)."""
+    _require_in_scope(by, participant)
+    record = (
+        ConsentRecord.objects.select_for_update()
+        .filter(participant=participant, withdrawn_at__isnull=True)
+        .order_by("-obtained_at")
+        .first()
+    )
+    if record is None:
+        raise ValidationError(_("There is no current consent to withdraw."), code="no_consent")
+    record.withdrawn_at = max(timezone.now(), record.obtained_at)
+    record.full_clean()
+    with set_actor(by):
+        record.save(update_fields=["withdrawn_at", "updated_at"])
+    logger.info("Consent withdrawn for participant %s", participant.code)
+    return anonymise_participant(participant, ExitReason.CONSENT_WITHDRAWN, by=by)

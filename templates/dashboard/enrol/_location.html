@@ -1,0 +1,15 @@
+{% load i18n %}{% comment %}Location selects (board 06 step 2). Changing one re-renders this block through HTMX.{% endcomment %}
+<div id="enrol-location" class="enrol-location">
+  {% for level in levels %}
+  <div class="field">
+    <label for="id_{{ level.key }}">{{ level.label }}</label>
+    <select id="id_{{ level.key }}" name="{{ level.key }}" required
+            hx-get="{% url 'dashboard:enrol-areas' programme.code %}" hx-trigger="change" hx-target="#enrol-location" hx-swap="outerHTML" hx-include="#enrol-location select">
+      <option value="">{% if level.options %}{% translate "Choose…" %}{% else %}{% translate "Choose the level above first" %}{% endif %}</option>
+      {% for area in level.options %}<option value="{{ area.pk }}"{% if area == level.selected %} selected{% endif %}>{{ area.name }}</option>{% endfor %}
+    </select>
+    {% for e in level.errors %}<span class="field-error">{{ e }}</span>{% endfor %}
+  </div>
+  {% endfor %}
+  <noscript><button class="btn sm" type="submit" name="_refresh" value="1" formnovalidate>{% translate "Update location choices" %}</button></noscript>
+</div>

@@ -8,25 +8,36 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from datetime import date
+from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
 from django.db import models
-from django.db.models import Count, QuerySet
+from django.db.models import (
+    Count,
+    DecimalField,
+    IntegerField,
+    OuterRef,
+    Prefetch,
+    Q,
+    QuerySet,
+    Subquery,
+    Sum,
+)
 from django.utils.translation import gettext_lazy as _
 
 from apps.core.masking import mask_value
-from apps.core.models import Programme, Role
+from apps.core.models import AdminArea, Programme, Role
 from apps.core.permissions import (
     AGGREGATE_ONLY_ROLES,
     Capability,
     has_capability,
     require,
 )
-from apps.core.selectors import membership_with, scope_to_membership
+from apps.core.selectors import area_subtree_q, membership_with, scope_to_membership
 from apps.core.suppression import Cell, SuppressedTable, suppress
 
-from .models import Household, Participant, ParticipantIdentity
+from .models import Cohort, Household, Participant, ParticipantIdentity
 
 if TYPE_CHECKING:
     from django.contrib.auth.models import AnonymousUser
@@ -137,3 +148,169 @@ def participant_counts_for_user(
     if Role(membership.role) in AGGREGATE_ONLY_ROLES:
         return suppress(counts)
     return _exact(counts)
+
+
+# --- Household list and detail for the dashboard (wireframes 04, 05, M05, M06; ADR 0016).
+# Livelihoods and monitoring import this app's models, so their models are imported inside the
+# functions below to avoid a circular import.
+
+ROUND_SEQUENCE = ("baseline", "midline", "endline")
+
+
+def household_rows_for_user(
+    user: User | AnonymousUser,
+    programme: Programme,
+    *,
+    query: str = "",
+    cohort_id: UUID | str | None = None,
+    area: AdminArea | None = None,
+    status: str = "",
+) -> QuerySet[Household]:
+    """Households in the user's scope with what the list shows prefetched, filtered.
+
+    `query` matches the household code or a participant's first or last name. `area` matches the
+    area and everything below it. `status` matches any participant's status.
+    """
+    rows = households_for_user(user, programme)
+    if query:
+        rows = rows.filter(
+            Q(code__icontains=query)
+            | Q(participants__first_name__icontains=query)
+            | Q(participants__last_name__icontains=query)
+        )
+    if cohort_id:
+        rows = rows.filter(participants__cohort_id=cohort_id)
+    if area is not None:
+        rows = rows.filter(area_subtree_q([area], field="area"))
+    if status:
+        rows = rows.filter(participants__status=status)
+    return (
+        rows.distinct()
+        .prefetch_related(
+            Prefetch(
+                "participants",
+                queryset=Participant.objects.select_related("cohort").order_by("created_at"),
+            ),
+            "outcome_surveys",
+        )
+        .order_by("code")
+    )
+
+
+def latest_survey(household: Household) -> Any:
+    """The household's latest survey by round (endline, midline, baseline), from the prefetch."""
+    surveys = list(household.outcome_surveys.all())
+    return max(surveys, key=lambda s: ROUND_SEQUENCE.index(s.round), default=None)
+
+
+def area_path(area: AdminArea) -> list[AdminArea]:
+    """The area and its ancestors, top level first."""
+    path: list[AdminArea] = []
+    node: AdminArea | None = area
+    while node is not None:
+        path.append(node)
+        node = node.parent
+    return list(reversed(path))
+
+
+@dataclass(frozen=True)
+class EligibilityLine:
+    question: str
+    answer: str
+
+
+def eligibility_lines(programme: Programme, answers: dict[str, Any]) -> list[EligibilityLine]:
+    """Each eligibility answer with its question and option labels."""
+    lines = []
+    for q in programme.eligibility_questions.get("questions", []):
+        value = answers.get(q["key"])
+        if q["type"] == "boolean":
+            shown = str(_("Yes")) if value else str(_("No"))
+        else:
+            shown = next((o["label"] for o in q["options"] if o["value"] == value), str(value))
+        lines.append(EligibilityLine(question=q["label"], answer=shown))
+    return lines
+
+
+def max_eligibility_score(programme: Programme) -> int:
+    """The highest score the programme's questions allow."""
+    total = 0
+    for q in programme.eligibility_questions.get("questions", []):
+        if q["type"] == "boolean":
+            total += q["points"]
+        else:
+            total += max((o["points"] for o in q["options"]), default=0)
+    return total
+
+
+@dataclass(frozen=True)
+class SurveyRoundView:
+    """One round on the household timeline: the survey, or when it is due."""
+
+    round: str
+    label: str
+    survey: Any
+    due: date | None
+
+
+def survey_timeline(household: Household, cohort: Cohort | None) -> list[SurveyRoundView]:
+    """Baseline, midline and endline. Rule for a missing round's due date (ADR 0016): baseline at
+    the cohort's start, midline at the midpoint of its timeline, endline at its end."""
+    from apps.monitoring.models import SurveyRound
+
+    by_round = {s.round: s for s in household.outcome_surveys.all()}
+    due: dict[str, date | None] = dict.fromkeys(ROUND_SEQUENCE)
+    if cohort is not None:
+        midpoint = cohort.start_date + (cohort.end_date - cohort.start_date) / 2
+        due = {"baseline": cohort.start_date, "midline": midpoint, "endline": cohort.end_date}
+    return [
+        SurveyRoundView(r, str(SurveyRound(r).label), by_round.get(r), due[r])
+        for r in ROUND_SEQUENCE
+    ]
+
+
+def household_businesses(household: Household) -> QuerySet[Any]:
+    """Businesses owned by the household's participants, with owner and tranche counts."""
+    from apps.livelihoods.models import Business
+
+    return (
+        Business.objects.filter(ownerships__participant__household=household)
+        .annotate(
+            owner_count=Count("ownerships", distinct=True),
+            tranche_count=Count("disbursements", distinct=True),
+        )
+        .distinct()
+        .order_by("code")
+    )
+
+
+def household_memberships(household: Household) -> QuerySet[Any]:
+    """Savings-group memberships of the household's participants, with the group's open member
+    count and what this member has saved in it."""
+    from apps.livelihoods.models import SavingsEntry, SavingsEntryType, SavingsGroupMembership
+
+    saved = (
+        SavingsEntry.objects.filter(
+            group=OuterRef("group"),
+            member=OuterRef("participant"),
+            entry_type=SavingsEntryType.SAVING,
+        )
+        .values("member")
+        .annotate(total=Sum("amount"))
+        .values("total")
+    )
+    members = (
+        SavingsGroupMembership.objects.filter(group=OuterRef("group"), left_on__isnull=True)
+        .values("group")
+        .annotate(n=Count("pk"))
+        .values("n")
+    )
+    return (
+        SavingsGroupMembership.objects.filter(participant__household=household)
+        .select_related("group")
+        .annotate(
+            saved=Subquery(saved, output_field=DecimalField(max_digits=14, decimal_places=2)),
+            member_count=Subquery(members, output_field=IntegerField()),
+        )
+        .order_by("left_on", "-joined_on")
+    )

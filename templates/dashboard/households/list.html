@@ -1,0 +1,39 @@
+{% extends "layouts/app.html" %}
+{% load i18n static %}
+{% comment %}Households list (wireframes 04, M05). Filters POST so names never reach a URL.{% endcomment %}
+{% block head %}<link rel="stylesheet" href="{% static 'css/pages/households.css' %}">{% endblock %}
+{% block phone_eyebrow %}{{ programme.short_name|default:programme.name }} · {% blocktranslate count n=household_total %}{{ n }} household{% plural %}{{ n }} households{% endblocktranslate %}{% endblock %}
+{% block actions %}
+{% if links.export_csv %}<a class="btn" href="{% url 'dashboard:export-households' programme.code %}">{% include "partials/icons.html" with i="download" s=16 %}{% translate "Export CSV" %}</a>{% endif %}
+{% if links.enrol %}<a class="btn primary" href="{% url 'dashboard:enrol' programme.code %}">{% include "partials/icons.html" with i="plus" s=16 %}{% translate "Enrol participant" %}</a>{% endif %}
+{% endblock %}
+{% block content %}
+<div class="content tight">
+  <form id="hh-filters" class="filters hh-filters" method="post" action="{% url 'dashboard:households' programme.code %}" role="search" aria-label="{% translate 'Filter households' %}"
+        hx-post="{% url 'dashboard:households' programme.code %}" hx-target="#results" hx-swap="innerHTML" hx-indicator="#hh-loading"
+        hx-trigger="change, input changed delay:400ms from:#q, submit">
+    {% csrf_token %}
+    <div class="field hh-search" style="flex:2 1 240px">
+      <label for="q" class="hh-search-label">{{ form.q.label }}</label>
+      <div class="search">{% include "partials/icons.html" with i="search" s=18 %}<input id="q" name="q" type="search" placeholder="{% translate 'e.g.' %} {{ programme.code_prefix }}-2026-000123" value="{{ form.q.value|default:'' }}" autocomplete="off"></div>
+    </div>
+    <input type="checkbox" id="hh-more" class="sr-only hh-more-toggle">
+    <label for="hh-more" class="icon-btn hh-more-btn" aria-label="{% translate 'More filters: cohort and area' %}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"></path></svg></label>
+    <div class="hh-extra">
+      <div class="field"><label for="{{ form.cohort.id_for_label }}">{{ form.cohort.label }}</label>{{ form.cohort }}</div>
+      <div class="field"><label for="{{ form.area.id_for_label }}">{{ form.area.label }}</label>{{ form.area }}</div>
+    </div>
+    <div class="status-row">
+      <span class="desk-only" style="font-size:13px;font-weight:600">{% translate "Status" %}</span>
+      <div class="chips" role="radiogroup" aria-label="{% translate 'Status' %}">
+        {% for chip in chips %}<span class="chip-radio"><input type="radio" id="status-{{ forloop.counter }}" name="status" value="{{ chip.value }}"{% if chip.on %} checked{% endif %}><label class="chip{% if chip.on %} on{% endif %}" for="status-{{ forloop.counter }}">{{ chip.label }}</label></span>{% endfor %}
+      </div>
+      <span id="hh-count" class="count desk-only" aria-live="polite">{% blocktranslate count n=rows|length %}{{ n }} shown on this page{% plural %}{{ n }} shown on this page{% endblocktranslate %}</span>
+    </div>
+    <noscript><button class="btn" type="submit">{% translate "Apply filters" %}</button></noscript>
+  </form>
+  <div id="hh-loading" class="loading" aria-hidden="true"></div>
+  <div id="results">{% include "dashboard/households/_results.html" %}</div>
+  {% if links.enrol %}<div class="stickybar phone-only"><a class="btn primary block" href="{% url 'dashboard:enrol' programme.code %}" style="box-shadow:var(--shadow)">+ {% translate "Enrol participant" %}</a></div>{% endif %}
+</div>
+{% endblock %}

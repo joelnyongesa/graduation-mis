@@ -1,7 +1,0 @@
-{% extends "base.html" %}
-{% load i18n %}
-{% block content %}
-<h1>{{ field_label }}</h1>
-<p>{% include "dashboard/_revealed.html" %}</p>
-<p><a href="{% url 'dashboard:household' programme.code household_id %}">← {% translate "Back to the household" %}</a></p>
-{% endblock %}

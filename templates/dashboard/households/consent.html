@@ -1,0 +1,23 @@
+{% extends "layouts/app.html" %}
+{% load i18n %}
+{% block crumb %}<a href="{% url 'dashboard:households' programme.code %}">{% translate "Households" %}</a> / <a href="{% url 'dashboard:household' programme.code household.pk %}">{{ household.code }}</a>{% endblock %}
+{% block phone_back %}<a class="icon-btn" href="{% url 'dashboard:household' programme.code household.pk %}" aria-label="{% translate 'Back to the household' %}">{% include "partials/icons.html" with i="back" s=20 %}</a>{% endblock %}
+{% block phone_eyebrow %}<span class="mono">{{ household.code }}</span>{% endblock %}
+{% block content %}
+<div class="content tight">
+  {% if records %}
+  <div class="table-wrap desk-only">
+    <table>
+      <caption class="sr">{% translate "Consent records, newest first" %}</caption>
+      <thead><tr><th scope="col">{% translate "Participant" %}</th><th scope="col">{% translate "Version" %}</th><th scope="col">{% translate "Obtained" %}</th><th scope="col">{% translate "By" %}</th><th scope="col">{% translate "Method" %}</th><th scope="col">{% translate "Withdrawn" %}</th></tr></thead>
+      <tbody>{% for item in records %}<tr><td class="code">{{ item.record.participant.code }}</td><td>{{ item.record.consent_version }}</td><td>{{ item.record.obtained_at|date:"d M Y" }}</td><td class="muted">{{ item.by }}</td><td>{{ item.record.get_method_display }}</td><td>{% if item.record.withdrawn_at %}<span class="badge b-red">{{ item.record.withdrawn_at|date:"d M Y" }}</span>{% else %}—{% endif %}</td></tr>{% endfor %}</tbody>
+    </table>
+  </div>
+  <div class="mlist phone-only">
+    {% for item in records %}<div class="mrow" style="align-items:flex-start"><span class="grow"><strong>{{ item.record.consent_version }} · {{ item.record.get_method_display }}</strong><span class="sub">{{ item.record.obtained_at|date:"d M Y" }} · {{ item.by }}</span></span>{% if item.record.withdrawn_at %}<span class="badge dot b-red">{% translate "Withdrawn" %}</span>{% else %}<span class="badge dot b-green">{% translate "Valid" %}</span>{% endif %}</div>{% endfor %}
+  </div>
+  {% else %}
+  <section class="card empty"><h2 style="font-size:18px">{% translate "No consent recorded" %}</h2></section>
+  {% endif %}
+</div>
+{% endblock %}

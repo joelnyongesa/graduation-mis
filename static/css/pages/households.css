@@ -1,0 +1,47 @@
+/* Households list and detail (wireframes 04, 05, M05, M06). Builds on app.css tokens. */
+
+/* status chips are radio buttons, so filters work as a plain form without JavaScript */
+.chip-radio{display:inline-flex}
+.chip-radio input{position:absolute;opacity:0;width:1px;height:1px}
+.chip-radio input:focus-visible+label{outline:3px solid var(--focus);outline-offset:2px}
+.chip-radio label{margin:0}
+.chip-radio input:checked+label{background:var(--nav);border-color:var(--nav);color:#fff}
+:root[data-theme=dark] .chip-radio input:checked+label{background:var(--text);border-color:var(--text);color:var(--bg)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .chip-radio input:checked+label{background:var(--text);border-color:var(--text);color:var(--bg)}}
+
+.hh-filters .search{position:relative}
+.hh-filters .search svg{display:none}
+.hh-more-btn{display:none}
+.hh-extra{display:contents}
+.hh-extra .field{flex:1 1 180px}
+
+/* identity reveal: a <details> so it opens without JavaScript */
+.reveal-wrap>summary{list-style:none;margin-top:14px;width:max-content}
+.reveal-wrap>summary::-webkit-details-marker{display:none}
+.reveal-wrap[open]>summary{display:none}
+.hh-open-grad{display:none}
+
+.hh-form .grid2 .field{flex:none}
+
+@media (max-width:640px){
+  .hh-filters{display:flex;flex-wrap:wrap;gap:8px}
+  .hh-search{flex:1 1 0!important;min-width:0}
+  .hh-search-label{position:absolute;left:-9999px}
+  .hh-filters .search svg{display:block;position:absolute;left:14px;top:15px;color:var(--muted)}
+  .hh-filters .search input{padding-left:42px}
+  .hh-more-btn{display:grid;width:48px;height:48px;border:1px solid var(--border);background:var(--surface);cursor:pointer}
+  .hh-extra{display:none;flex-direction:column;gap:10px;flex:1 1 100%}
+  .hh-more-toggle:checked~.hh-extra{display:flex}
+  .hh-more-toggle:focus-visible+.hh-more-btn{outline:3px solid var(--focus);outline-offset:2px}
+  .chip-radio input:checked+label{background:var(--text);border-color:var(--text);color:var(--bg)}
+  .hh-load-more{align-self:center;margin:0 auto}
+  .pager{justify-content:center}
+  .hh-cards .mono{display:block}
+  /* surveys scroll sideways on phones */
+  .hh-timeline{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+  .hh-timeline .round{flex:none;width:220px;background:var(--surface)}
+  .hh-timeline .round.missing{width:200px}
+  .reveal-wrap>summary{width:100%;min-height:44px;font-size:14px;margin-top:12px}
+  .hh-open-grad{display:flex}
+  .hh-detail .card h2.split{margin-bottom:10px}
+}

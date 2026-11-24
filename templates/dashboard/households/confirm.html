@@ -1,0 +1,21 @@
+{% extends "layouts/app.html" %}
+{% load i18n %}
+{% comment %}Confirmation step for consent withdrawal and for exit and anonymise (SPEC.md §8.7, §8.8).{% endcomment %}
+{% block crumb %}<a href="{% url 'dashboard:households' programme.code %}">{% translate "Households" %}</a> / <a href="{% url 'dashboard:household' programme.code participant.household_id %}">{{ participant.household.code }}</a>{% endblock %}
+{% block phone_back %}<a class="icon-btn" href="{% url 'dashboard:household' programme.code participant.household_id %}" aria-label="{% translate 'Back to the household' %}">{% include "partials/icons.html" with i="back" s=20 %}</a>{% endblock %}
+{% block phone_eyebrow %}<span class="mono">{{ participant.code }}</span>{% endblock %}
+{% block content %}
+<div class="content tight">
+  <form class="panel" method="post" style="border-color:var(--crit-line);max-width:720px" aria-labelledby="confirm-h">
+    {% csrf_token %}
+    <h2 id="confirm-h" style="font-size:20px">{% if action == "withdraw" %}{% translate "Record consent withdrawal" %}{% else %}{% translate "Exit and anonymise" %}{% endif %}</h2>
+    <div class="notice warn" style="margin:14px 0 18px">{% include "partials/icons.html" with i="warn" s=18 %}<span>{% if action == "withdraw" %}{% translate "Withdrawing consent exits the participant and anonymises them at once: names become ANONYMISED and the national ID and phone are deleted. Programme statistics are kept. This cannot be undone." %}{% else %}{% translate "Names become ANONYMISED and the national ID and phone are deleted. Programme statistics are kept. This cannot be undone." %}{% endif %}</span></div>
+    <dl class="kv" style="margin-bottom:18px"><dt>{% translate "Participant" %}</dt><dd class="mono">{{ participant.code }}</dd><dt>{% translate "Name" %}</dt><dd>{{ participant.first_name }} {{ participant.last_name }}</dd></dl>
+    {% include "dashboard/households/_form_errors.html" %}
+    {% if form.reason %}<div class="field" style="margin-bottom:16px"><label for="{{ form.reason.id_for_label }}">{{ form.reason.label }}</label>{{ form.reason }}</div>{% endif %}
+    <label class="consent" style="cursor:pointer">{{ form.confirm }}<span><strong style="font-size:14px">{{ form.confirm.label }}</strong></span></label>
+    {% for e in form.confirm.errors %}<span class="field-error">{{ e }}</span>{% endfor %}
+    <div class="foot"><a class="btn" href="{% url 'dashboard:household' programme.code participant.household_id %}">{% translate "Cancel" %}</a><button class="btn danger" type="submit">{% if action == "withdraw" %}{% translate "Withdraw consent and anonymise" %}{% else %}{% translate "Exit and anonymise" %}{% endif %}</button></div>
+  </form>
+</div>
+{% endblock %}

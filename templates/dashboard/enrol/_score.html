@@ -1,0 +1,10 @@
+{% load i18n %}{% comment %}Eligibility score ring (board 06 step 3). Computed on the server.{% endcomment %}
+<div id="enrol-score" class="score" aria-live="polite" data-score="{% if score.complete %}{{ score.score }} / {{ score.maximum }}{% if score.eligible %} · {% translate 'eligible' %}{% else %} · {% translate 'below threshold' %}{% endif %}{% endif %}">
+  {% if score.complete %}
+  <div class="ring" style="--pct:{{ score.pct }}%"><span>{{ score.score }}</span></div>
+  <div><strong>{% if score.eligible %}{% translate "Eligible" %}{% else %}{% translate "Below the threshold" %}{% endif %}</strong><br><span class="muted" style="font-size:13px">{% if score.threshold is not None %}{% blocktranslate with s=score.score m=score.maximum t=score.threshold %}Score {{ s }} of {{ m }}. Threshold for this programme is {{ t }}. Calculated on the server when saved.{% endblocktranslate %}{% else %}{% blocktranslate with s=score.score m=score.maximum %}Score {{ s }} of {{ m }}. This programme sets no threshold. Calculated on the server when saved.{% endblocktranslate %}{% endif %}</span></div>
+  {% else %}
+  <div class="ring" style="--pct:0%"><span>–</span></div>
+  <div><strong>{% translate "Score" %}</strong><br><span class="muted" style="font-size:13px">{% blocktranslate with m=score.maximum %}Answer every question to see the score (out of {{ m }}).{% endblocktranslate %}{% if score.threshold is not None %} {% blocktranslate with t=score.threshold %}Threshold for this programme is {{ t }}.{% endblocktranslate %}{% endif %}</span></div>
+  {% endif %}
+</div>

@@ -1,0 +1,60 @@
+/* Enrol participant (wireframes 06, M07). Builds on app.css tokens. */
+.enrol{min-height:100vh;display:flex;flex-direction:column}
+.enrol-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:16px 32px;background:var(--surface);border-bottom:1px solid var(--border)}
+.enrol-wrap{max-width:1100px;width:100%;margin:0 auto;padding:32px 24px 64px;display:flex;flex-wrap:wrap;gap:28px;align-items:flex-start}
+.enrol-steps{flex:1 1 240px;display:flex;flex-direction:column;gap:4px;list-style:none;margin:0;padding:0}
+.enrol-steps li{display:flex;gap:12px;align-items:center;padding:12px;border-radius:12px;font-weight:500;color:var(--muted);transition:background .25s,color .25s}
+.enrol-steps li.cur{background:var(--surface);color:var(--text);box-shadow:0 1px 3px rgba(16,41,29,.08)}
+.enrol-steps li.done{color:var(--primary-ink)}
+.enrol-steps .num{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;background:var(--seg);color:var(--seg-text);flex:none;transition:background .25s,color .25s}
+.enrol-steps .cur .num{background:var(--primary);color:var(--on-primary)}
+.enrol-steps .done .num{background:var(--primary-soft);color:var(--primary-ink)}
+.enrol-panels{flex:999 1 520px;min-width:0;display:flex;flex-direction:column;gap:20px;margin:0}
+.enrol-panel{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:28px;animation:enrol-slide .4s var(--ease) both}
+.enrol-panel h2{font-size:20px}
+.enrol-panel .lead{margin:6px 0 20px}
+.enrol-panel .grid2{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.enrol-panel .field{flex:none}
+.enrol-location{display:contents}
+.enrol-method{border:1px solid var(--border);border-radius:12px;padding:14px 16px;margin:16px 0 0}
+.enrol-method .radio input{min-height:auto}
+.enrol-consent{display:flex;gap:12px;align-items:flex-start;padding:16px;border-radius:12px;background:var(--hover);border:1px solid var(--ring);cursor:pointer;margin-top:16px}
+.enrol-consent input{width:22px;height:22px;min-height:22px;margin-top:2px;flex:none}
+.enrol-panel .foot{display:flex;justify-content:space-between;gap:12px;margin-top:28px;padding-top:20px;border-top:1px solid var(--line);flex-wrap:wrap}
+.enrol-panel .score{display:flex;align-items:center;gap:16px;padding:16px;border-radius:12px;background:var(--surface2);margin-top:16px}
+.enrol-panel .ring span{width:48px;height:48px}
+.enrol-panel .review{grid-template-columns:180px 1fr}
+.enrol-segs{display:none;gap:4px;padding:10px 16px 0}
+.enrol-segs span{flex:1;height:4px;border-radius:4px;background:var(--track);transition:background .3s}
+.enrol-segs span.on{background:var(--primary)}
+/* one step at a time once JavaScript runs; every step without it */
+.enrol .js-only{display:none}
+.js .enrol .js-only{display:inline-flex}
+.js .enrol .foot.js-only{display:flex}
+.js .enrol-panels [data-step]:not(.cur-step){display:none}
+.enrol .js-review{display:none}
+.js .enrol .js-review{display:grid}
+@keyframes enrol-slide{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:none}}
+@media (max-width:640px){
+  .enrol-top{display:none}
+  .enrol .appbar{display:flex}
+  .enrol-segs{display:flex}
+  .enrol-steps{display:none}
+  .enrol-wrap{padding:16px;gap:14px}
+  .enrol-panel{padding:16px;border-radius:16px}
+  .enrol-panel h2{font-size:18px}
+  .enrol-panel .lead{margin:6px 0 14px;font-size:13px}
+  .enrol-panel .grid2{grid-template-columns:1fr;gap:14px}
+  .enrol-method{border:0;padding:0}
+  .enrol-method .radios{flex-direction:column;gap:8px}
+  .enrol-method .radio{min-height:52px;padding:10px 14px;border-color:var(--border);border-radius:14px}
+  .enrol-consent{background:var(--primary-soft);color:var(--primary-ink);border:0;padding:14px}
+  .enrol-consent input{width:24px;height:24px;min-height:24px}
+  .enrol-panel .foot{position:sticky;bottom:0;margin:20px -16px -16px;padding:12px 16px 16px;border-top:0;background:linear-gradient(to top,var(--bg) 70%,transparent);flex-wrap:nowrap}
+  .enrol-panel .foot .btn{min-height:52px;border-radius:14px;font-size:16px}
+  .enrol-panel .foot .btn.primary{flex:1}
+  .enrol-panel .foot>span{display:none}
+  .enrol-panel .review{grid-template-columns:1fr auto}
+  .enrol-panel .review dd{text-align:right;font-weight:600}
+}
+@media (max-width:820px) and (min-width:641px){.enrol-top{padding:12px 16px}.enrol-wrap{padding:16px}}

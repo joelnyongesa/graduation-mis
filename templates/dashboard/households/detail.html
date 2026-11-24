@@ -1,0 +1,103 @@
+{% extends "layouts/app.html" %}
+{% load i18n static dashboard %}
+{% comment %}Household detail (wireframes 05, M06, dark). Only active criteria are shown (ADR 0016).{% endcomment %}
+{% block head %}<link rel="stylesheet" href="{% static 'css/pages/households.css' %}">{% endblock %}
+{% block crumb %}<a href="{% url 'dashboard:households' programme.code %}">{% translate "Households" %}</a> / {{ household.code }}{% endblock %}
+{% block heading_style %};margin-top:2px{% endblock %}
+{% block heading_after %}{% if primary %}<span class="badge {{ status_badge }}">{{ status_label }}</span><span class="badge b-blue">{% translate "Cohort" %} {{ primary.cohort.name }}</span>{% endif %}{% endblock %}
+{% block subline %}<div class="muted" style="font-size:13px;margin-top:2px">{% for a in area_path %}{{ a.name }}{% if not forloop.last %} › {% endif %}{% endfor %}</div>{% endblock %}
+{% block actions %}
+{% if links.graduate and primary %}<a class="btn" href="{% url 'dashboard:graduation' programme.code %}?cohort={{ primary.cohort_id }}">{% translate "Evaluate graduation" %}</a>{% endif %}
+{% if links.enrol %}<a class="btn primary" href="{% url 'dashboard:add-survey' programme.code household.pk %}">{% translate "Add survey" %}</a>{% endif %}
+{% endblock %}
+{% block phone_back %}<a class="icon-btn" href="{% url 'dashboard:households' programme.code %}" aria-label="{% translate 'Back to households' %}">{% include "partials/icons.html" with i="back" s=20 %}</a>{% endblock %}
+{% block phone_eyebrow %}<span class="mono">{{ household.code }}</span>{% endblock %}
+{% block content %}
+<div class="content cols hh-detail">
+  <div class="phone-only span2">
+    <div style="display:flex;gap:8px;flex-wrap:wrap">{% if primary %}<span class="badge dot {{ status_badge }}">{{ status_label }}</span><span class="badge dot b-blue">{% translate "Cohort" %} {{ primary.cohort.name }}</span>{% endif %}<span class="badge dot b-gray">{% blocktranslate count n=household.size %}{{ n }} person{% plural %}{{ n }} people{% endblocktranslate %}</span></div>
+    <p class="muted small" style="margin-top:8px">{% for a in area_path %}{{ a.name }}{% if not forloop.last %} › {% endif %}{% endfor %}</p>
+  </div>
+
+  {% include "dashboard/households/_identity.html" %}
+
+  <section class="card" style="animation-delay:.05s">
+    <h2 class="split">{% translate "Consent" %}
+      {% if consent %}{% if consent.withdrawn_at %}<span class="badge b-red">{% translate "Withdrawn" %}</span>{% else %}<span class="badge b-green">{% translate "Valid" %}</span>{% endif %}{% else %}<span class="badge b-gray">{% translate "None" %}</span>{% endif %}
+    </h2>
+    {% if consent %}
+    <dl class="kv">
+      <dt>{% translate "Version" %}</dt><dd>{{ consent.consent_version }}</dd>
+      <dt>{% translate "Obtained" %}</dt><dd>{{ consent.obtained_at|date:"d M Y" }} <span class="desk-only" style="display:inline">{% translate "by" %} {{ consent_by }}{% if consent_by_role %} ({{ consent_by_role }}){% endif %}</span></dd>
+      <dt class="phone-only">{% translate "By" %}</dt><dd class="phone-only">{{ consent_by }}</dd>
+      <dt>{% translate "Method" %}</dt><dd>{{ consent.get_method_display }}</dd>
+      <dt>{% translate "Withdrawn" %}</dt><dd>{{ consent.withdrawn_at|date:"d M Y"|default:"—" }}</dd>
+    </dl>
+    {% endif %}
+    <div style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap">
+      <a class="btn sm" href="{% url 'dashboard:consent' programme.code household.pk %}">{% translate "Consent history" %}</a>
+      {% if can_exit and consent and not consent.withdrawn_at %}<a class="btn sm danger" href="{% url 'dashboard:withdraw' programme.code primary.pk %}">{% translate "Record withdrawal…" %}</a>{% endif %}
+    </div>
+  </section>
+
+  <section class="card span2" style="animation-delay:.1s" id="survey">
+    <h2 class="split">{% translate "Outcome surveys" %} <span class="note desk-only">{% blocktranslate with c=programme.currency %}Values in {{ c }} per month unless stated{% endblocktranslate %}</span></h2>
+    <div class="timeline hh-timeline">
+      {% for r in timeline %}
+      {% if r.survey %}
+      <div class="round"><div style="display:flex;justify-content:space-between;gap:8px"><strong>{{ r.label }}</strong><span class="muted" style="font-size:13px">{{ r.survey.conducted_on|date:"d M Y" }}</span></div>
+        <dl><dt>{% translate "Income" %}</dt><dd>{{ r.survey.monthly_income|floatformat:"0g" }}</dd><dt>{% translate "Savings" %}</dt><dd>{{ r.survey.monthly_savings|floatformat:"0g" }}</dd><dt>{% translate "Assets (total)" %}</dt><dd>{{ r.survey.asset_value|floatformat:"0g" }}</dd><dt>{% translate "Food secure" %}</dt><dd>{{ r.survey.food_secure|yesno:_("Yes,No") }}</dd><dt>{% translate "Children in school" %}</dt><dd>{% if r.survey.children_in_school is None %}—{% else %}{{ r.survey.children_in_school|yesno:_("Yes,No") }}{% endif %}</dd></dl>
+      </div>
+      {% else %}
+      <div class="round missing"><div style="display:flex;justify-content:space-between;gap:8px"><strong>{{ r.label }}</strong><span class="badge b-gray">{% translate "Not yet" %}</span></div>
+        <p class="muted" style="font-size:13px;margin:8px 0 0">{% if r.due %}{% blocktranslate with d=r.due|date:"d M Y" %}Due by {{ d }}.{% endblocktranslate %} {% endif %}{% translate "Usually arrives from the outcome_survey Kobo form." %}</p>
+      </div>
+      {% endif %}
+      {% endfor %}
+    </div>
+    <p class="hint phone-only" style="margin-top:6px">{% blocktranslate with c=programme.currency %}{{ c }} per month. Swipe for more rounds.{% endblocktranslate %}</p>
+  </section>
+
+  <section class="card" style="animation-delay:.15s">
+    <h2 class="split">{% translate "Graduation check" %}
+      {% if criteria %}<span class="badge {% if result.eligible %}b-green{% else %}b-amber{% endif %}">{% blocktranslate with m=met n=criteria|length %}{{ m }} of {{ n }} met{% endblocktranslate %}</span>{% endif %}
+    </h2>
+    {% if graduation %}<p class="muted" style="font-size:13px;margin:-6px 0 6px">{% blocktranslate with d=graduation.graduated_at|date:"d M Y" %}Graduated on {{ d }}.{% endblocktranslate %}</p>
+    {% elif result.survey_round %}<p class="muted" style="font-size:13px;margin:-6px 0 6px">{% blocktranslate with r=result.survey_round %}Provisional, from the latest survey ({{ r }}) and live business and BSG data.{% endblocktranslate %}</p>
+    {% elif criteria %}<p class="muted" style="font-size:13px;margin:-6px 0 6px">{% translate "No survey yet, so survey criteria cannot be met." %}</p>{% endif %}
+    {% if criteria %}
+    <div class="meter" aria-hidden="true" style="margin-top:10px"><span style="width:{{ met_pct }}%"></span></div>
+    <div style="margin-top:8px">
+      {% for c in criteria %}
+      <div class="crit-row">{% if c.passed %}<span class="mark pass" aria-label="{% translate 'Met' %}">{% include "partials/icons.html" with i="check" s=14 %}</span>{% else %}<span class="mark fail" aria-label="{% translate 'Not met' %}">{% include "partials/icons.html" with i="cross" s=14 %}</span>{% endif %}<span style="flex:1">{{ c.label }}</span><strong>{{ c.shown }}</strong></div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="muted" style="font-size:14px;margin:0">{% translate "No active graduation criteria are configured for this programme." %}</p>
+    {% endif %}
+    {% if links.graduate and primary %}<a class="btn block phone-only-flex hh-open-grad" href="{% url 'dashboard:graduation' programme.code %}?cohort={{ primary.cohort_id }}" style="margin-top:12px">{% translate "Open graduation" %}</a>{% endif %}
+  </section>
+
+  <section class="card" style="animation-delay:.2s">
+    <h2 style="margin-bottom:14px">{% translate "Livelihood" %}</h2>
+    {% for b in businesses %}
+    <a class="linkcard" href="{% url 'dashboard:business' programme.code b.pk %}"><span style="flex:1;min-width:0"><strong>{{ b.name }}</strong><br><span class="muted" style="font-size:13px">{{ b.get_type_display }} · {% blocktranslate count n=b.owner_count %}{{ n }} owner{% plural %}{{ n }} owners{% endblocktranslate %} · {% blocktranslate with x=b.tranche_count y=tranches_planned %}{{ x }} of {{ y }} tranches{% endblocktranslate %}</span></span><span class="badge {% if b.status == 'active' %}b-green{% elif b.status == 'struggling' %}b-amber{% else %}b-gray{% endif %}">{{ b.get_status_display }}</span></a>
+    {% endfor %}
+    {% for m in memberships %}
+    <a class="linkcard" href="{% url 'dashboard:savings-group' programme.code m.group_id %}"><span style="flex:1;min-width:0"><strong>{{ m.group.name }}</strong><br><span class="muted" style="font-size:13px">{% if m.left_on %}{% blocktranslate with d=m.left_on|date:"d M Y" %}Left {{ d }}{% endblocktranslate %}{% else %}{% blocktranslate with d=m.joined_on|date:"d M Y" %}Member since {{ d }}{% endblocktranslate %}{% endif %} · {% blocktranslate count n=m.member_count|default:0 %}{{ n }} member{% plural %}{{ n }} members{% endblocktranslate %}</span></span><span class="muted" style="font-size:13px">{{ m.saved|default_if_none:0|money:programme.currency }} {% translate "saved" %}</span></a>
+    {% endfor %}
+    {% if not businesses and not memberships %}<p class="muted" style="font-size:14px;margin:0 0 4px">{% translate "No business or savings group yet." %}</p>{% endif %}
+    <h3 style="font-size:15px;margin:20px 0 8px">{% translate "Eligibility at targeting" %}</h3>
+    <dl class="kv"><dt>{% translate "Score" %}</dt><dd>{{ household.eligibility_score }} / {{ max_score }}</dd>{% for line in eligibility %}<dt>{{ line.question }}</dt><dd>{{ line.answer }}</dd>{% endfor %}</dl>
+  </section>
+
+  {% if can_exit %}
+  <section class="card span2 danger-card" style="animation-delay:.25s">
+    <div><h2 style="margin:0 0 4px">{% translate "Exit and anonymise" %}</h2><p class="muted" style="margin:0;font-size:14px;max-width:640px">{% translate "Names become ANONYMISED and the national ID and phone are deleted. Programme statistics are kept. This cannot be undone." %}</p></div>
+    <a class="btn danger" href="{% url 'dashboard:exit' programme.code primary.pk %}">{% translate "Exit participant…" %}</a>
+  </section>
+  {% endif %}
+
+  {% if links.enrol %}<div class="stickybar phone-only span2"><a class="btn primary block" href="{% url 'dashboard:add-survey' programme.code household.pk %}">{% translate "Add survey" %}</a></div>{% endif %}
+</div>
+{% endblock %}

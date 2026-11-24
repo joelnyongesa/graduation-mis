@@ -43,10 +43,11 @@ MENTOR_VISIT_MAP = {
     "actor_email": "_submitted_by",
     "business_code": "visit/business_code",
     "visited_on": "visit/date",
-    "checklist.business_operating": "checklist/business_operating",
-    "checklist.records_up_to_date": "checklist/records_up_to_date",
-    "checklist.stock_available": "checklist/stock_available",
-    "checklist.saved_since_last_visit": "checklist/saved_since_last_visit",
+    "checklist.business_open": "checklist/business_open",
+    "checklist.records_kept": "checklist/records_kept",
+    "checklist.stock_adequate": "checklist/stock_adequate",
+    "checklist.savings_this_week": "checklist/savings_this_week",
+    "checklist.separate_cash_box": "checklist/separate_cash_box",
     "notes": "visit/notes",
 }
 

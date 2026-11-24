@@ -21,7 +21,7 @@ from django.utils.translation import gettext_lazy as _
 
 from apps.core.models import AdminArea, FieldErrors, Programme, User
 from apps.livelihoods.models import Business
-from apps.monitoring.models import CHECKLIST_ITEMS, SurveyRound
+from apps.monitoring.models import CHECKLIST_ITEMS, SurveyRound, VisitSource
 from apps.monitoring.services import record_mentor_visit, record_outcome_survey
 from apps.participants.models import Cohort, Household
 from apps.participants.services import (
@@ -242,6 +242,7 @@ def process_mentor_visit(mapping: FormMapping, payload: dict[str, Any]) -> Model
         visited_on=visited_on,
         checklist=checklist,
         notes=notes,
+        source=VisitSource.KOBO,
     )
 
 

@@ -7,6 +7,7 @@ checked in the services (ADR 0008).
 from __future__ import annotations
 
 from decimal import Decimal
+from typing import Any
 
 from auditlog.registry import auditlog
 from django.core.exceptions import ValidationError
@@ -203,13 +204,23 @@ class GraduationCriterion(BaseModel):
             raise ValidationError(errors)
 
 
-# The mentor-visit checklist: fixed yes/no questions, defined in code (SPEC.md §6.4).
-CHECKLIST_ITEMS: tuple[str, ...] = (
-    "business_operating",
-    "records_up_to_date",
-    "stock_available",
-    "saved_since_last_visit",
-)
+# The mentor-visit checklist: fixed yes/no questions, defined in code (SPEC.md §6.4). Items and
+# wording follow the wireframes (boards 08 and 14, ADR 0016).
+CHECKLIST_LABELS: dict[str, Any] = {
+    "business_open": _("Business open today"),
+    "records_kept": _("Sales records kept"),
+    "stock_adequate": _("Stock adequate"),
+    "savings_this_week": _("Saved with BSG this week"),
+    "separate_cash_box": _("Separate cash box"),
+}
+CHECKLIST_ITEMS: tuple[str, ...] = tuple(CHECKLIST_LABELS)
+
+
+class VisitSource(models.TextChoices):
+    """How a visit reached the system."""
+
+    WEB = "web", _("web form")
+    KOBO = "kobo", _("via Kobo")
 
 
 class MentorVisit(BaseModel):
@@ -230,6 +241,9 @@ class MentorVisit(BaseModel):
     visited_on = models.DateField(_("visited on"))
     checklist = models.JSONField(_("checklist"))
     notes = models.TextField(_("notes"), blank=True)
+    source = models.CharField(
+        _("source"), max_length=10, choices=VisitSource.choices, default=VisitSource.WEB
+    )
 
     class Meta:
         verbose_name = _("mentor visit")
@@ -238,6 +252,10 @@ class MentorVisit(BaseModel):
         constraints = [
             models.UniqueConstraint(
                 fields=["business", "visited_on"], name="monitoring_mentorvisit_one_per_day"
+            ),
+            models.CheckConstraint(
+                condition=Q(source__in=VisitSource.values),
+                name="monitoring_mentorvisit_source_valid",
             ),
         ]
 

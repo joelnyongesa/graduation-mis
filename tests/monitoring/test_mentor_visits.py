@@ -134,8 +134,8 @@ def test_visits_on_different_days_are_allowed(world):
     [
         {k: True for k in CHECKLIST_ITEMS[:-1]},  # missing item
         {**CHECKLIST, "extra_item": True},  # unknown item
-        {**CHECKLIST, "stock_available": "yes"},  # not a boolean
-        ["business_operating"],  # not an object
+        {**CHECKLIST, "stock_adequate": "yes"},  # not a boolean
+        ["business_open"],  # not an object
     ],
     ids=["missing", "unknown", "not-boolean", "not-object"],
 )

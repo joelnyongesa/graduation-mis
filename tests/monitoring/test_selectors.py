@@ -33,7 +33,7 @@ from tests.livelihoods.factories import (
 )
 from tests.monitoring.factories import OutcomeSurveyFactory
 
-CHECKLIST = {"business_operating": True}
+CHECKLIST = {"business_open": True}
 
 
 @pytest.fixture

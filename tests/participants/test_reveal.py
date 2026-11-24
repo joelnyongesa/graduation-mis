@@ -7,7 +7,12 @@ from auditlog.models import LogEntry
 from django.core.exceptions import PermissionDenied, ValidationError
 
 from apps.core.models import Role
-from apps.participants.services import REVEAL_EVENT, IdentityField, reveal_identity
+from apps.participants.services import (
+    REVEAL_EVENT,
+    IdentityField,
+    RevealReason,
+    reveal_identity,
+)
 from tests.factories import (
     ParticipantFactory,
     ParticipantIdentityFactory,
@@ -51,7 +56,31 @@ def test_reveal_writes_one_access_entry_naming_user_record_and_field(participant
     assert entry.actor == user
     assert entry.object_pk == str(participant.pk)
     assert entry.object_repr == participant.code
-    assert entry.additional_data == {"event": REVEAL_EVENT, "field": "national_id"}
+    assert entry.additional_data == {"event": REVEAL_EVENT, "field": "national_id", "reason": ""}
+
+
+def test_reveal_records_the_reason_given(participant):
+    user = member(participant, Role.ME_OFFICER)
+
+    reveal_identity(
+        user=user,
+        participant=participant,
+        field=IdentityField.NATIONAL_ID,
+        reason=RevealReason.VERIFY_DISBURSEMENT,
+    )
+
+    assert access_entries().get().additional_data["reason"] == "verify_disbursement"
+
+
+def test_reveal_refuses_an_unknown_reason_and_logs_nothing(participant):
+    user = member(participant, Role.ME_OFFICER)
+
+    with pytest.raises(ValueError):
+        reveal_identity(
+            user=user, participant=participant, field=IdentityField.NATIONAL_ID, reason="curious"
+        )
+
+    assert not access_entries().exists()
 
 
 def test_reveal_audit_entry_never_contains_the_value(participant):

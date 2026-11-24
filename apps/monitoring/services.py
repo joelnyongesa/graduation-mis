@@ -24,7 +24,7 @@ from apps.core.selectors import area_subtree_q
 from apps.livelihoods.models import Business
 from apps.participants.models import Household
 
-from .models import CHECKLIST_ITEMS, MentorVisit, OutcomeSurvey, SurveyRound
+from .models import CHECKLIST_ITEMS, MentorVisit, OutcomeSurvey, SurveyRound, VisitSource
 
 logger = logging.getLogger(__name__)
 
@@ -111,6 +111,7 @@ def record_mentor_visit(
     visited_on: date,
     checklist: dict[str, bool],
     notes: str = "",
+    source: VisitSource = VisitSource.WEB,
 ) -> MentorVisit:
     """Record a field mentor's visit to a business.
 
@@ -134,7 +135,12 @@ def record_mentor_visit(
         raise ValidationError(errors)
 
     visit = MentorVisit(
-        business=business, mentor=mentor, visited_on=visited_on, checklist=checklist, notes=notes
+        business=business,
+        mentor=mentor,
+        visited_on=visited_on,
+        checklist=checklist,
+        notes=notes,
+        source=source,
     )
     visit.full_clean()
     visit.save()

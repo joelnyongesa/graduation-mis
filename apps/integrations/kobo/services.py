@@ -15,6 +15,7 @@ from typing import Any
 
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
+from django.db.models import F
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
@@ -90,6 +91,10 @@ def ingest(mapping: FormMapping, payload: dict[str, Any]) -> IngestResult:
                 payload=payload,
             )
     except IntegrityError:
+        # Nothing else happens; the first copy only counts the repeat, for the support page.
+        RawSubmission.objects.filter(
+            source=Source.KOBO, submission_uuid=submission_uuid_of(payload)
+        ).update(duplicate_count=F("duplicate_count") + 1, last_duplicate_at=timezone.now())
         logger.info("Duplicate Kobo submission on form %s ignored", mapping.form_slug)
         return IngestResult(status=DUPLICATE, submission=None)
     logger.info("Stored Kobo submission %s from form %s", submission.pk, mapping.form_slug)

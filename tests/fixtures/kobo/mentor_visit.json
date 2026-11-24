@@ -4,9 +4,10 @@
   "_submitted_by": "mentor@example.org",
   "visit/business_code": "REPLACED-IN-TEST",
   "visit/date": "2026-04-10",
-  "checklist/business_operating": "yes",
-  "checklist/records_up_to_date": "no",
-  "checklist/stock_available": "yes",
-  "checklist/saved_since_last_visit": "yes",
+  "checklist/business_open": "yes",
+  "checklist/records_kept": "no",
+  "checklist/stock_adequate": "yes",
+  "checklist/savings_this_week": "yes",
+  "checklist/separate_cash_box": "no",
   "visit/notes": "Stock looked good."
 }

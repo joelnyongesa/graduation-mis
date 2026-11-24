@@ -6,6 +6,7 @@ targeting criteria of any real programme. Only the top-level region names are re
 
 from __future__ import annotations
 
+from decimal import Decimal
 from typing import Any
 
 KENYA: dict[str, Any] = {
@@ -16,6 +17,10 @@ KENYA: dict[str, Any] = {
     "currency": "KES",
     "timezone": "Africa/Nairobi",
     "admin_level_names": ["County", "Sub-county", "Ward", "Village"],
+    # Synthetic targeting threshold and seed-capital plan (not any real programme's policy).
+    "eligibility_threshold": 5,
+    "seed_capital_tranches": 2,
+    "seed_capital_tranche_amount": Decimal("15000.00"),
     "eligibility_questions": {
         "questions": [
             {
@@ -61,6 +66,9 @@ KADUNA: dict[str, Any] = {
     "currency": "NGN",
     "timezone": "Africa/Lagos",
     "admin_level_names": ["State", "LGA", "Ward", "Community"],
+    "eligibility_threshold": 5,
+    "seed_capital_tranches": 2,
+    "seed_capital_tranche_amount": Decimal("100000.00"),
     "eligibility_questions": {
         "questions": [
             {

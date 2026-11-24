@@ -95,6 +95,9 @@ class RawSubmission(BaseModel):
     processed_at = models.DateTimeField(_("processed at"), null=True, blank=True)
     record_type = models.CharField(_("record type"), max_length=30, blank=True)
     record_id = models.UUIDField(_("record id"), null=True, blank=True)
+    # Repeats of this UUID are not stored (ADR 0014); they are only counted, for the support page.
+    duplicate_count = models.PositiveIntegerField(_("duplicates received"), default=0)
+    last_duplicate_at = models.DateTimeField(_("last duplicate at"), null=True, blank=True)
 
     class Meta:
         ordering = ["-created_at"]

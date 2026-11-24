@@ -45,6 +45,7 @@ class Business(BaseModel):
     status = models.CharField(
         _("status"), max_length=20, choices=BusinessStatus.choices, default=BusinessStatus.ACTIVE
     )
+    status_changed_on = models.DateField(_("status changed on"), null=True, blank=True)
     owners = models.ManyToManyField(
         Participant,
         through="BusinessOwner",

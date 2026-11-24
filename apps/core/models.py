@@ -11,6 +11,7 @@ from auditlog.registry import auditlog
 from django.contrib.auth.models import AbstractBaseUser, BaseUserManager, PermissionsMixin
 from django.contrib.postgres.fields import ArrayField
 from django.core.exceptions import ValidationError
+from django.core.validators import MinValueValidator
 from django.db import models
 from django.db.models import Q
 from django.db.models.functions import Lower
@@ -183,6 +184,27 @@ class Programme(BaseModel):
             "Targeting questions and their points. See docs/CONFIGURATION.md. "
             "Cannot be changed once the programme has households."
         ),
+    )
+    # Targeting and seed-capital plan, shown on the dashboard (wireframes 06 and 07, ADR 0016).
+    eligibility_threshold = models.PositiveSmallIntegerField(
+        _("eligibility threshold"),
+        null=True,
+        blank=True,
+        help_text=_("Minimum eligibility score to enrol. Leave empty for no threshold."),
+    )
+    seed_capital_tranches = models.PositiveSmallIntegerField(
+        _("seed capital tranches"),
+        default=2,
+        validators=[MinValueValidator(1)],
+        help_text=_("How many tranches of seed capital each business receives."),
+    )
+    seed_capital_tranche_amount = models.DecimalField(
+        _("amount per tranche"),
+        max_digits=14,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        help_text=_("Planned amount of each tranche, in the programme currency."),
     )
     is_active = models.BooleanField(_("active"), default=True)
 

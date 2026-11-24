@@ -154,6 +154,16 @@ def test_business_status_can_be_changed():
 
     business.refresh_from_db()
     assert business.status == BusinessStatus.STRUGGLING
+    assert business.status_changed_on is not None
+
+
+def test_setting_the_same_status_keeps_the_change_date():
+    business = BusinessFactory()
+
+    set_business_status(business, BusinessStatus.ACTIVE)
+
+    business.refresh_from_db()
+    assert business.status_changed_on is None
 
 
 def test_business_status_must_be_a_known_choice():

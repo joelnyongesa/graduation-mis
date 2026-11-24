@@ -91,10 +91,14 @@ def register_business(
 
 
 def set_business_status(business: Business, status: BusinessStatus) -> Business:
-    """Change a business's status (active, struggling or closed)."""
+    """Change a business's status (active, struggling or closed) and record the date it changed."""
+    if business.status != status:
+        business.status_changed_on = timezone.localdate(
+            timezone=ZoneInfo(business.programme.timezone)
+        )
     business.status = status
     business.full_clean()
-    business.save(update_fields=["status", "updated_at"])
+    business.save(update_fields=["status", "status_changed_on", "updated_at"])
     logger.info("Business %s status set to %s", business.code, business.status)
     return business
 

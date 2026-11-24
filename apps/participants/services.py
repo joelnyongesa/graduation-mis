@@ -199,9 +199,23 @@ _IDENTITY_READERS: dict[IdentityField, Callable[[ParticipantIdentity], str]] = {
 REVEAL_EVENT = "reveal_identity"
 
 
+class RevealReason(models.TextChoices):
+    """Why identity data was revealed; stored in the audit entry (wireframe board 05)."""
+
+    VERIFY_DISBURSEMENT = "verify_disbursement", _("Verify identity before disbursement")
+    PARTICIPANT_REQUEST = "participant_request", _("Respond to participant request")
+    DATA_CORRECTION = "data_correction", _("Data quality correction")
+
+
 @transaction.atomic
-def reveal_identity(*, user: User, participant: Participant, field: IdentityField) -> str:
-    """Return one identity value in full, and audit-log who saw which field (never the value).
+def reveal_identity(
+    *,
+    user: User,
+    participant: Participant,
+    field: IdentityField,
+    reason: RevealReason | str = "",
+) -> str:
+    """Return one identity value in full; audit-log who saw which field and why, never the value.
 
     Requires REVEAL_IDENTITY in the participant's programme and the participant within the user's
     scope; otherwise raises PermissionDenied and logs nothing. Raises ValidationError if the
@@ -228,7 +242,12 @@ def reveal_identity(*, user: User, participant: Participant, field: IdentityFiel
         force_log=True,
         action=LogEntry.Action.ACCESS,
         actor=user,
-        additional_data={"event": REVEAL_EVENT, "field": IdentityField(field).value},
+        additional_data={
+            "event": REVEAL_EVENT,
+            "field": IdentityField(field).value,
+            # An unknown reason raises ValueError here, before anything is returned.
+            "reason": RevealReason(reason).value if reason else "",
+        },
     )
     logger.info("Identity field %s revealed for participant %s", field, participant.code)
     return value

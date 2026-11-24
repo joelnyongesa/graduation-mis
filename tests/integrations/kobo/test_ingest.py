@@ -88,10 +88,11 @@ def test_valid_mentor_visit_creates_a_visit(mentor_visit_form):
     )
     assert visit.mentor.email == "mentor@example.org"
     assert visit.checklist == {
-        "business_operating": True,
-        "records_up_to_date": False,
-        "stock_available": True,
-        "saved_since_last_visit": True,
+        "business_open": True,
+        "records_kept": False,
+        "stock_adequate": True,
+        "savings_this_week": True,
+        "separate_cash_box": False,
     }
     assert visit.notes == "Stock looked good."
 
@@ -127,6 +128,22 @@ def test_duplicate_post_returns_200_and_creates_nothing(enrolment_form):
     assert second.json()["status"] == "duplicate"
     assert counts() == before
     assert RawSubmission.objects.count() == 1
+
+
+def test_duplicates_are_counted_on_the_first_copy(survey_form):
+    survey_form.post()
+    survey_form.post()
+    survey_form.post()
+
+    stored = RawSubmission.objects.get()
+    assert stored.duplicate_count == 2
+    assert stored.last_duplicate_at is not None
+
+
+def test_kobo_visits_are_marked_as_coming_from_kobo(mentor_visit_form):
+    response = mentor_visit_form.post()
+
+    assert MentorVisit.objects.get(pk=response.json()["record"]["id"]).source == "kobo"
 
 
 def test_duplicate_of_a_rejected_submission_is_still_a_duplicate(survey_form):

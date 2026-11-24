@@ -321,8 +321,8 @@ ingestion → Form mappings*). See [ADR 0014](adr/0014-kobo-ingestion.md) for th
   ★`eligibility.<question key>` for **each of the programme's eligibility questions**. This is why the
   Kenya and Kaduna enrolment mappings differ.
 - *Mentor visit:* ★`actor_email` (a Field Mentor covering the business), ★`business_code`,
-  ★`visited_on`, ★`checklist.business_operating`, ★`checklist.records_up_to_date`,
-  ★`checklist.stock_available`, ★`checklist.saved_since_last_visit`, `notes`.
+  ★`visited_on`, ★`checklist.business_open`, ★`checklist.records_kept`,
+  ★`checklist.stock_adequate`, ★`checklist.savings_this_week`, ★`checklist.separate_cash_box`, `notes`.
 - *Outcome survey:* ★`household_code`, ★`round` (`baseline`, `midline`, `endline`), ★`conducted_on`,
   ★`monthly_income`, ★`monthly_savings`, ★`asset_value`, ★`food_secure`, `children_in_school` (empty
   means not applicable).

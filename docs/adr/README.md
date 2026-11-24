@@ -41,3 +41,4 @@ Each ADR has these sections, in this order:
 | [0013](0013-api-v1.md) | API v1: read-only, one programme per request, no names | Accepted |
 | [0014](0014-kobo-ingestion.md) | Kobo/ODK ingestion: store first, process once, explain every rejection | Accepted |
 | [0015](0015-dashboard.md) | Dashboard: server-rendered pages, one capability per view | Accepted |
+| [0016](0016-dashboard-follows-the-wireframes.md) | The dashboard follows the wireframes canvas | Accepted |

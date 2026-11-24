@@ -150,6 +150,12 @@ class Programme(BaseModel):
     """
 
     name = models.CharField(_("name"), max_length=150)
+    short_name = models.CharField(
+        _("short name"),
+        max_length=60,
+        blank=True,
+        help_text=_("Shown in menus, e.g. Kenya or Kaduna, Nigeria. Defaults to the name."),
+    )
     code = models.CharField(
         _("code"), max_length=30, unique=True, help_text=_("Short unique code, e.g. KEN-GRAD.")
     )

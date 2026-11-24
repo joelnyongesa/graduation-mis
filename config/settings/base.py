@@ -96,6 +96,12 @@ LOGOUT_REDIRECT_URL = "login"
 DEMO_MODE: bool = env.bool("DEMO_MODE", default=False)
 DEMO_USER_PASSWORD: str = env("DEMO_USER_PASSWORD", default="")
 
+# Email, used only for password-reset links. Locally the console backend prints them to the log;
+# production sets EMAIL_URL (e.g. smtp+tls://user:password@smtp.example.org:587).
+EMAIL_CONFIG = env.email_url("EMAIL_URL", default="consolemail://")
+vars().update(EMAIL_CONFIG)
+DEFAULT_FROM_EMAIL: str = env("DEFAULT_FROM_EMAIL", default="Graduation MIS <noreply@example.org>")
+
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
     {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},

@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% comment %}Access and error states (wireframe 16, M14). Never shows personal data or stack traces.{% endcomment %}
+{% block title %}{{ heading }} · {% translate "Graduation MIS" %}{% endblock %}
+{% block body %}
+<main id="main" style="min-height:100vh;display:grid;place-items:center;padding:24px">
+  <section class="card empty" style="max-width:520px;width:100%">
+    <span class="ill" style="background:{{ ill_bg }};color:{{ ill_fg }}" aria-hidden="true">{% include "partials/icons.html" with i=icon s=30 %}</span>
+    <h1 style="font-size:20px">{{ heading }}</h1>
+    <p class="muted" style="margin:0;font-size:14px;max-width:360px">{{ message }}</p>
+    {% if reference %}<p class="muted small" style="margin:0">{% translate "Reference" %}: <span class="mono">{{ reference }}</span></p>{% endif %}
+    <a class="btn" href="{% url 'dashboard:home' %}">{% translate "Go to my home page" %}</a>
+  </section>
+</main>
+{% endblock %}

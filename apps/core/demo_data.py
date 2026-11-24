@@ -11,6 +11,7 @@ from typing import Any
 
 KENYA: dict[str, Any] = {
     "name": "Kenya Graduation Programme (demo)",
+    "short_name": "Kenya",
     "code": "KEN-GRAD",
     "code_prefix": "KEN",
     "country_code": "KE",
@@ -60,6 +61,7 @@ KENYA: dict[str, Any] = {
 
 KADUNA: dict[str, Any] = {
     "name": "Kaduna Graduation Programme (demo)",
+    "short_name": "Kaduna, Nigeria",
     "code": "NGA-KAD-GRAD",
     "code_prefix": "NGA",
     "country_code": "NG",

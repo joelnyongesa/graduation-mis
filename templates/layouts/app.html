@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% comment %}
+The programme app shell (wireframes 03–12 desktop, M03–M14 phone).
+Desktop: dark side menu + sticky top bar. Under 820 px the menu becomes a top bar; under 640 px the
+phone pattern takes over: app bar, bottom tab bar and the More sheet (opened by #more, no JS).
+Blocks: title, crumb, heading (the h1 text), heading_after (badges), subline, actions,
+phone_eyebrow, phone_actions, content.
+{% endcomment %}
+{% block title %}{% block heading_title %}{{ page_title }}{% endblock %} · {{ programme.name }}{% endblock %}
+{% block body %}
+<div class="app">
+  <aside class="nav" aria-label="{% translate 'Primary' %}">
+    <div class="brand"><span class="logo" aria-hidden="true">G</span><div><strong>{% translate "Graduation MIS" %}</strong><span>{% translate "Synthetic demo data" %}</span></div></div>
+    <a class="prog" href="{% url 'dashboard:home' %}"><span class="flag">{{ programme.country_code }}</span><span style="flex:1"><strong>{{ programme.short_name|default:programme.name }}</strong><small>{{ programme.code }} · {{ programme.currency }}</small></span>{% include "partials/icons.html" with i="updown" s=16 %}</a>
+    <nav class="links" aria-label="{% translate 'Sections' %}">
+      {% for item in menu %}<a href="{{ item.url }}"{% if item.key == active %} class="active" aria-current="page"{% endif %}>{% include "partials/icons.html" with i=item.icon s=18 %}{{ item.label }}</a>{% endfor %}
+    </nav>
+    <div class="nav-foot">
+      <span class="avatar" aria-hidden="true">{{ user_initials }}</span>
+      <div class="grow"><strong>{{ user_short }}</strong><small>{{ role_label }}</small></div>
+      {% include "partials/theme_toggle.html" with cls="nav-icon" %}
+      <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="nav-icon" type="submit" aria-label="{% translate 'Sign out' %}" title="{% translate 'Sign out' %}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"></path></svg></button></form>
+    </div>
+  </aside>
+  <main class="main" id="main">
+    <header class="top">
+      <div>
+        <div class="crumb">{% block crumb %}{{ programme.short_name|default:programme.name }} {% translate "programme" %}{% endblock %}</div>
+        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap{% block heading_style %}{% endblock %}"><h1>{% block heading %}{{ page_title }}{% endblock %}</h1>{% block heading_after %}{% endblock %}</div>
+        {% block subline %}{% endblock %}
+      </div>
+      <div class="actions">{% block actions %}{% endblock %}</div>
+    </header>
+    <header class="appbar">
+      {% block phone_back %}{% endblock %}
+      <div class="ttl"><a href="{% url 'dashboard:home' %}" class="eyebrow">{% block phone_eyebrow %}{{ programme.short_name|default:programme.name }} · {{ programme.code }} ▾{% endblock %}</a><h1>{% block phone_heading %}{{ page_title }}{% endblock %}</h1></div>
+      {% block phone_actions %}{% endblock %}
+      {% include "partials/theme_toggle.html" %}
+    </header>
+    {% if messages %}<div class="content" style="padding-bottom:0;gap:8px">{% for message in messages %}<p role="status" class="notice ok">{{ message }}</p>{% endfor %}</div>{% endif %}
+    {% block content %}{% endblock %}
+    <nav class="tabbar" aria-label="{% translate 'Primary' %}">
+      {% for item in tabs %}<a href="{{ item.url }}"{% if item.key == active %} class="on" aria-current="page"{% endif %}>{% include "partials/icons.html" with i=item.icon s=22 %}{{ item.label }}</a>{% endfor %}
+      <a href="#more"{% if active == "more" %} class="on"{% endif %}>{% include "partials/icons.html" with i="more" s=22 %}{% translate "More" %}</a>
+    </nav>
+  </main>
+</div>
+<div class="sheet" id="more">
+  <a class="scrim-close" href="#" aria-label="{% translate 'Close menu' %}"></a>
+  <div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="more-h">
+    <div class="grabber" aria-hidden="true"></div>
+    <div style="display:flex;gap:12px;align-items:center;margin-bottom:14px"><span style="width:44px;height:44px;border-radius:50%;background:var(--data);color:#fff;display:grid;place-items:center;font-weight:700" aria-hidden="true">{{ user_initials }}</span><div style="flex:1"><h2 id="more-h" style="font-size:17px">{{ user_short }}</h2><span class="muted small">{{ role_label }} · {{ programme.short_name|default:programme.name }}</span></div></div>
+    <div class="mlist">
+      {% for item in more_items %}<a class="mrow" href="{{ item.url }}" style="min-height:56px;padding:10px 14px"><span class="grow"><strong>{{ item.label }}</strong></span>{% if item.key == "submissions" and rejected_count %}<span class="badge dot b-red">{{ rejected_count }}</span>{% else %}{% include "partials/icons.html" with i="chev" %}{% endif %}</a>{% endfor %}
+      <a class="mrow" href="{% url 'dashboard:home' %}" style="min-height:56px;padding:10px 14px"><span class="grow"><strong>{% translate "Switch programme" %}</strong></span>{% include "partials/icons.html" with i="chev" %}</a>
+    </div>
+    <form method="post" action="{% url 'dashboard:theme' %}" style="margin:16px 0 0">{% csrf_token %}
+      <input type="hidden" name="next" value="{{ request.get_full_path }}">
+      <fieldset>
+        <legend style="margin-bottom:8px">{% translate "Theme" %}</legend>
+        <div class="yn" role="group" aria-label="{% translate 'Theme' %}" style="width:100%">
+          <input class="mode" type="radio" id="theme-system" name="theme" value="system"{% if theme == "system" %} checked{% endif %} onchange="this.form.submit()"><label for="theme-system" style="flex:1">{% translate "System" %}</label>
+          <input class="mode" type="radio" id="theme-light" name="theme" value="light"{% if theme == "light" %} checked{% endif %} onchange="this.form.submit()"><label for="theme-light" style="flex:1">{% translate "Light" %}</label>
+          <input class="mode" type="radio" id="theme-dark" name="theme" value="dark"{% if theme == "dark" %} checked{% endif %} onchange="this.form.submit()"><label for="theme-dark" style="flex:1">{% translate "Dark" %}</label>
+        </div>
+        <p class="hint" style="margin-top:6px">{% translate "System follows your phone’s setting. Saved on this device." %}</p>
+        <noscript><button class="btn sm" type="submit" style="margin-top:8px">{% translate "Apply" %}</button></noscript>
+      </fieldset>
+    </form>
+    <form method="post" action="{% url 'logout' %}" style="margin-top:16px">{% csrf_token %}<button class="btn block danger" type="submit">{% translate "Sign out" %}</button></form>
+  </div>
+</div>
+{% endblock %}

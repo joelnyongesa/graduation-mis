@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Choose a programme" %} · {% translate "Graduation MIS" %}{% endblock %}
+{% block body %}
+<header class="plain-top desk-only">
+  <div style="display:flex;gap:10px;align-items:center"><span style="width:34px;height:34px;border-radius:10px;background:#2E8B5E;color:#fff;display:grid;place-items:center;font-family:'Space Grotesk';font-weight:700" aria-hidden="true">G</span><strong>{% translate "Graduation MIS" %}</strong></div>
+  <div class="who"><span class="muted" style="font-size:14px">{{ user_short }}</span>{% include "partials/theme_toggle.html" %}<form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="linkbtn" type="submit">{% translate "Sign out" %}</button></form></div>
+</header>
+<header class="appbar">
+  <div class="ttl"><span class="eyebrow">{% if first_name %}{% blocktranslate %}Welcome back, {{ first_name }}{% endblocktranslate %}{% else %}{% translate "Welcome back" %}{% endif %}</span><h1>{% translate "Choose a programme" %}</h1></div>
+  {% include "partials/theme_toggle.html" %}
+</header>
+<main class="switch-wrap" id="main">
+  <div class="desk-only">
+    <p class="muted" style="margin:0 0 4px;font-size:14px">{% translate "Welcome back" %}</p>
+    <h1 style="font-size:32px;letter-spacing:-0.015em">{% translate "Choose a programme" %}</h1>
+    <p class="muted" style="margin:8px 0 0;max-width:620px">{% translate "Your role is set per programme. Everything you see next is scoped to the programme you pick, and you can switch at any time from the side menu." %}</p>
+  </div>
+  <p class="muted small phone-only">{% translate "Your role is set per programme. Everything after this is scoped to the programme you choose." %}</p>
+  {% if cards %}
+  <div class="prog-grid">
+    {% for card in cards %}
+    <a class="prog-card" href="{{ card.url }}">
+      <div style="display:flex;gap:14px;align-items:center"><span class="big-flag c{{ forloop.counter0|divisibleby:2|yesno:'0,1' }}">{{ card.programme.country_code }}</span><div style="flex:1"><h2 style="font-size:20px;letter-spacing:-0.015em">{{ card.programme.short_name|default:card.programme.name }}</h2><span class="muted" style="font-size:13px">{{ card.programme.code }}<span class="phone-only" style="display:inline"> · {{ card.programme.currency }} · {{ card.programme.timezone }}</span></span></div><span class="go desk-only" aria-hidden="true">{% include "partials/icons.html" with i="arrow" s=18 %}</span><span class="phone-only">{% include "partials/icons.html" with i="chev" s=20 %}</span></div>
+      <div><span class="badge b-blue">{{ card.role_label }}</span></div>
+      <dl class="meta desk-only"><div><dt>{% translate "Currency" %}</dt><dd>{{ card.programme.currency }}</dd></div><div><dt>{% translate "Timezone" %}</dt><dd>{{ card.programme.timezone }}</dd></div><div><dt>{% translate "Households" %}</dt><dd>{{ card.households }}</dd></div></dl>
+      <div class="levels"><span class="muted desk-only">{% translate "Geography" %}</span>{% for level in card.programme.admin_level_names %}<span class="lvl">{{ level }}</span>{% endfor %}</div>
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="card empty" style="margin-top:28px"><span class="ill" style="background:var(--info-bg);color:var(--info)" aria-hidden="true">{% include "partials/icons.html" with i="lock" s=30 %}</span><h2 style="font-size:18px">{% translate "No programme yet" %}</h2><p class="muted" style="margin:0;font-size:14px;max-width:360px">{% translate "Your account has no programme yet. Ask a Programme Admin to give you access." %}</p></div>
+  {% endif %}
+  <p class="muted desk-only" style="font-size:13px;margin-top:28px">{% translate "Programme settings (admin levels, eligibility questions, graduation criteria, Kobo form mappings) are edited in the Django admin by Programme Admins." %}</p>
+  <form class="phone-only" method="post" action="{% url 'logout' %}" style="margin-top:22px">{% csrf_token %}<button class="btn block" type="submit">{% translate "Sign out" %}</button></form>
+</main>
+{% endblock %}

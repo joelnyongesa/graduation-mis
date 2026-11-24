@@ -1,0 +1,12 @@
+{% load i18n %}{% comment %}Moon/sun button: flips light/dark and saves it in the theme cookie. Works without JavaScript.
+Pass cls="on-dark" on dark backgrounds.{% endcomment %}
+<form method="post" action="{% url 'dashboard:theme' %}" class="theme-form">{% csrf_token %}
+  <input type="hidden" name="next" value="{{ request.get_full_path }}">
+  {% if theme == "dark" %}
+  <input type="hidden" name="theme" value="light">
+  <button class="icon-btn {{ cls }}" type="submit" aria-label="{% translate 'Switch to light theme' %}">{% include "partials/icons.html" with i="sun" s=20 %}</button>
+  {% else %}
+  <input type="hidden" name="theme" value="dark">
+  <button class="icon-btn {{ cls }}" type="submit" aria-label="{% translate 'Switch to dark theme' %}">{% include "partials/icons.html" with i="moon" s=20 %}</button>
+  {% endif %}
+</form>

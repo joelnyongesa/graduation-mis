@@ -27,6 +27,7 @@ from tests.monitoring.factories import OutcomeSurveyFactory
 SECRET = "test-only-pseudonym-secret-0123456789"
 VISIT_NOTES = "Spoke with Zawadi Kiprotich about stock"
 BUSINESS_NAME = "Zawadi Kiprotich General Shop"
+SHARED_CODE = "KEN-2026-000042"
 
 
 @dataclass
@@ -41,8 +42,9 @@ def world(programme):
     """Runs once per demo programme (Kenya, Kaduna), via the shared `programme` fixture."""
     participant = ParticipantFactory(
         household__programme=programme,
-        # A code no other factory can produce, so finding it in a file means it leaked.
-        code="PRT-LEAK-000001",
+        # As in real data, household, business and group codes can equal the participant's code.
+        household__code=SHARED_CODE,
+        code=SHARED_CODE,
         first_name="Zawadi",
         last_name="Kiprotich",
     )
@@ -51,10 +53,12 @@ def world(programme):
     )
     mentor = UserFactory(full_name="Mentor Person")
     ConsentRecordFactory(participant=participant, obtained_by=mentor)
-    business = BusinessFactory(programme=programme, name=BUSINESS_NAME)
+    business = BusinessFactory(programme=programme, name=BUSINESS_NAME, code=SHARED_CODE)
     BusinessOwnerFactory(business=business, participant=participant)
     DisbursementFactory(business=business, recorded_by=mentor)
-    membership = SavingsGroupMembershipFactory(group__programme=programme, participant=participant)
+    membership = SavingsGroupMembershipFactory(
+        group__programme=programme, group__code=SHARED_CODE, participant=participant
+    )
     SavingsEntryFactory(group=membership.group, member=participant)
     OutcomeSurveyFactory(household=participant.household)
     MentorVisit.objects.create(

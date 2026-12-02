@@ -33,6 +33,7 @@ def test_full_export_for_a_given_date_reports_rows_per_entity(world, tmp_path):
 
     assert read(tmp_path, "participants", dt.date(2026, 12, 1)).num_rows == 1
     assert "participants: 1 rows -> file://" in output
+    assert "/participants/dt=2026-12-01/part-000.parquet" in output
     assert "(full, 2026-12-01)" in output
 
 

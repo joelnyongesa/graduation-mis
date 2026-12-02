@@ -31,9 +31,16 @@ these open:
 - **Only listed columns are read.** `values_list` takes the contract's source paths, so a new model
   field never reaches an export by accident.
 - **Never exported:** participant names, national ID, phone, the participant's UUID and code,
-  eligibility answers, mentor-visit notes, business and savings-group names (they often contain a
-  person's name), consent records, and every reference to a user. Staff are data subjects too, and
-  analytics does not need to know who recorded what.
+  household, business and savings-group codes, eligibility answers, mentor-visit notes, business and
+  savings-group names (they often contain a person's name), consent records, and every reference to
+  a user. Staff are data subjects too, and analytics does not need to know who recorded what.
+- **No household, business or savings-group codes.** All four record types take codes in one
+  format (`KEN-2026-000123`) from separate counters (ADR 0009). A household is enrolled with its
+  participant and the seed creates businesses in participant order, so the same string is often
+  the code of a participant and of their household or business. Exporting those codes would export
+  participant codes. Tables join on UUIDs instead. A test reproduces the collision. Found by
+  exporting the seeded demo database and scanning the files, after the first version had shipped
+  household and business codes.
 - **`participant_key`** = HMAC-SHA256(participant UUID, `EXPORT_PSEUDONYM_SECRET`), 64 hex
   characters, in every entity that refers to a participant. The command refuses a secret shorter
   than 32 characters.

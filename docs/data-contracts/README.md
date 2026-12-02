@@ -40,9 +40,10 @@ the same columns is `apps/integrations/export/contracts.py`. A test fails if the
 
 ## What is never exported
 
-Participant names, national IDs, phone numbers, participant UUIDs and codes, eligibility answers,
-mentor-visit notes, business and savings-group names, and any reference to a user (mentor, recorder,
-the person who obtained consent or triggered graduation). Consent records are not exported.
+Participant names, national IDs, phone numbers, participant UUIDs and codes, household, business and
+savings-group codes (they share the participant code format), eligibility answers, mentor-visit
+notes, business and savings-group names, and any reference to a user (mentor, recorder, the person
+who obtained consent or triggered graduation). Consent records are not exported.
 
 Participants appear only as `participant_key`: HMAC-SHA256 of the participant UUID keyed with
 `EXPORT_PSEUDONYM_SECRET`. The key is the same across entities and days, so tables join; without the

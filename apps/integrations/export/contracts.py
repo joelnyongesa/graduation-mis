@@ -6,8 +6,9 @@ added to this file. `docs/data-contracts/<entity>.md` documents each contract, a
 two agree. Changing a contract bumps its `schema_version` and the CHANGELOG.
 
 Never exported (SPEC.md §8.5, ADR 0017): participant names, national IDs, phone numbers,
-participant UUIDs and codes (replaced by `participant_key`), eligibility answers, mentor-visit
-notes, business and savings-group names, and every reference to a user.
+participant UUIDs and codes (replaced by `participant_key`), household, business and
+savings-group codes (they share the participant code format, ADR 0017), eligibility answers,
+mentor-visit notes, business and savings-group names, and every reference to a user.
 """
 
 from collections.abc import Callable
@@ -152,7 +153,6 @@ ENTITIES: tuple[Entity, ...] = (
         Household,
         "programme_id",
         _id(),
-        _text("code"),
         _id("area_id", "area_id"),
         _int("size"),
         _int("eligibility_score"),
@@ -175,7 +175,6 @@ ENTITIES: tuple[Entity, ...] = (
         Business,
         "programme_id",
         _id(),
-        _text("code"),
         _text("type"),
         _date("start_date"),
         _text("status"),
@@ -204,7 +203,6 @@ ENTITIES: tuple[Entity, ...] = (
         SavingsGroup,
         "programme_id",
         _id(),
-        _text("code"),
         _id("area_id", "area_id"),
         _date("formed_on"),
     ),

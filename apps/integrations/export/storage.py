@@ -25,7 +25,7 @@ def write_file(uri: str, relative_path: str, data: bytes) -> str:
         target = root / relative_path
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(data)
-        return target.as_uri()
+        return f"file://{target.as_posix()}"  # as_uri() would show "=" as %3D
     if parts.scheme == "gs" and parts.netloc:
         name = "/".join(p for p in (parts.path.strip("/"), relative_path) if p)
         blob = gcs_client().bucket(parts.netloc).blob(name)

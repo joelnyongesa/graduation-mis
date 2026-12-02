@@ -14,7 +14,7 @@ source of truth. This page says what is finished, what is owed, and how to work 
 | 5 API v1 | Done | v0.5.0 |
 | 6 Kobo ingestion | Done | v0.6.0 |
 | 7 Dashboard | Done, then rebuilt to follow the wireframes | v0.7.0, v0.8.0 |
-| 8 Export and data protection | Done ([ADR 0017](adr/0017-lakehouse-export-and-exit-flow.md)) | v0.9.0 (tag pending, see §3) |
+| 8 Export and data protection | Done ([ADR 0017](adr/0017-lakehouse-export-and-exit-flow.md)) | v0.9.0 |
 | 9 Deployment and operations | **Next** | — |
 
 `make check` at v0.9.0: lock check, ruff, mypy, no missing migrations, 2,004 tests passing, 97% coverage of
@@ -23,17 +23,18 @@ source of truth. This page says what is finished, what is owed, and how to work 
 ## 2. What exists
 
 - **Apps:** `core` (programmes, areas, users, roles, permissions, suppression, masking, demo seed),
-  `participants`, `livelihoods`, `monitoring` (graduation engine), `integrations/kobo`, `api`,
-  `dashboard`.
+  `participants`, `livelihoods`, `monitoring` (graduation engine), `integrations/kobo`,
+  `integrations/export`, `api`, `dashboard`. Everything is on `main`; tags `v0.1.0`–`v0.9.0`. The
+  repo has no remote yet.
 - **Dashboard** follows the wireframes canvas: desktop, tablet, phone and
   dark. [ADR 0016](adr/0016-dashboard-follows-the-wireframes.md) lists where it deliberately differs.
   Views are one module per area in `apps/dashboard/views/`; all styling is `static/css/app.css` plus
   small per-page files in `static/css/pages/`.
 - **Decisions:** ADRs 0001–0017 in [docs/adr/](adr/README.md). Read 0010 (permissions), 0011
-  (suppression), 0012 (graduation), 0013 (API), 0014 (Kobo), 0016 (design) and 0017 (export and anonymisation) before changing those
-  areas.
+  (suppression), 0012 (graduation), 0013 (API), 0014 (Kobo), 0016 (design) and 0017 (export and
+  anonymisation) before changing those areas.
 
-## 3. Phase 8 — what was done, and what Joel still has to do
+## 3. Phase 8 — what was done
 
 Built on `feat/phase-8-export` (branched from `feat/design-implementation`), one commit per concern.
 [ADR 0017](adr/0017-lakehouse-export-and-exit-flow.md) records every decision.
@@ -49,22 +50,28 @@ Built on `feat/phase-8-export` (branched from `feat/design-implementation`), one
   `purge_rejected_submissions` and its command (90-day retention).
 - **Logs:** `apps/core/logging_filters.PiiRedactingFilter` on the console handler.
 
-**Joel to do:** merge `feat/design-implementation` and `feat/phase-8-export` into `main` and tag
-`v0.8.0` (commit `fe4a3e2`) and `v0.9.0` (the release commit). Not merged or tagged yet. Also review
-`tests/dashboard/test_overview.py`: it has an uncommitted change (dates relative to
-today).
+- **Found by a real export:** household, business and savings-group codes share the participant
+  code format, so they are not exported (fix `7bf5060`). To check an export by hand, export the
+  seeded dev database and compare every exported value with every participant's names, code, UUID,
+  national ID and phone; the last run found no match.
+- Audit entries for visit notes written before v0.9.0 still hold note text (synthetic data; a real
+  deployment would need a clean-up).
 
 ## 4. Phase 9 — what it needs
 
 Deploy workflow (Workload Identity Federation, Artifact Registry, migrate job, Cloud Run service,
-health smoke test and automatic rollback), Cloud Run Job + Cloud Scheduler for the nightly export,
-Neon database, Secret Manager, `docs/DEPLOYMENT.md` (Compose on a VM and Cloud Run), `docs/RUNBOOK.md`
-with a rollback tested once (record the date). **Needs Joel:** a GCP project and billing, a Neon
-account, a GitHub remote (the repo has none yet), the public demo URL, and the 2-minute demo video.
+health smoke test and automatic rollback), Cloud Run Jobs + Cloud Scheduler for the nightly
+`export_lakehouse` and `purge_rejected_submissions`, Neon database, Secret Manager (including
+`EXPORT_PSEUDONYM_SECRET`, at least 32 characters), `docs/DEPLOYMENT.md` (Compose on a VM and Cloud
+Run), `docs/RUNBOOK.md` with a rollback tested once (record the date).
+
+**Needs Joel:** a GCP project and billing, a Neon account, a GitHub remote (the repo has none yet),
+the public demo URL, and the 2-minute demo video. **Can be done before those exist:** the deploy
+workflow file, Compose-on-a-VM deployment (testable locally), `DEPLOYMENT.md`, `RUNBOOK.md`, and the
+production settings review. Mark anything untested against real GCP as such.
 
 ## 5. Open items (not tied to a phase)
 
-- Delete the stray folder `C<U+F022>/` in the repo root (a mangled coverage path; never commit it).
 - Visual check of the dashboard in a real browser at desktop, 390 px and dark (pages are tested and
   smoke-tested on seeded data for every role, but no one has looked at them in a browser yet).
 - `seed_demo` is slow (about 2.5 minutes for 600 households: one service call per household).
@@ -79,9 +86,15 @@ account, a GitHub remote (the repo has none yet), the public demo URL, and the 2
   downloads; never try to bypass it. Checks:
   `docker compose --profile tools run --rm -T tools sh -c "uv sync --frozen -q && make check"`.
   `make` is not installed on the host.
-- **Git Bash crashes here** (`add_item … errno 1`); use PowerShell. PowerShell pipes add a byte-order
-  mark: write temporary files with `[IO.File]::WriteAllText(path, text, (New-Object
-  Text.UTF8Encoding($false)))`.
+- **Git Bash** crashed in earlier sessions (`add_item … errno 1`) but worked on 3 December 2026;
+  PowerShell is the safe default for Docker commands. PowerShell pipes add a byte-order mark: write
+  temporary files with `[IO.File]::WriteAllText(path, text, (New-Object Text.UTF8Encoding($false)))`,
+  and never pipe a script into `manage.py shell`. Mount it instead
+  (`-v <folder>:/scratch:ro`, then `sh -c 'python manage.py shell < /scratch/x.py'`).
+- **Full suite timing:** about 9 minutes; about 16 with coverage. Run it in the background.
+- **The dev database** (`graduation_mis`, seeded with 600 households) is reached from the tools
+  container with `-e DJANGO_SETTINGS_MODULE=config.settings.local -e
+  DATABASE_URL=postgres://graduation_mis:graduation_mis@db:5432/graduation_mis`.
 - **`uv lock` in the tools image** needs `-e UV_FROZEN=0`, or it silently does nothing.
 - **`docker compose build` fails** with a Bake entitlement prompt; use
   `docker build -t graduation-mis:dev .` (the image builds collectstatic, so any vendored CSS/JS with a

@@ -78,6 +78,12 @@ exclude = ["/migrations/", "^\\.venv/"]
 
 # Strict typing targets application code (SPEC.md §18). Test functions stay unannotated,
 # and factory_boy's type hints are incomplete, so test bodies are not type-checked.
+# pyarrow and google-cloud-storage ship no type information. Their values are typed Any in the
+# export code; adding the third-party pyarrow-stubs package was not worth a new dependency.
+[[tool.mypy.overrides]]
+module = ["pyarrow", "pyarrow.*", "google.cloud", "google.cloud.*"]
+ignore_missing_imports = true
+
 [[tool.mypy.overrides]]
 module = ["tests.*"]
 disallow_untyped_defs = false

@@ -33,3 +33,7 @@ WHITENOISE_AUTOREFRESH = True
 # Tests never inherit demo mode from the shell; tests that need it use override_settings.
 DEMO_MODE = False
 DEMO_USER_PASSWORD = ""
+
+# Export tests pass their own folder; the secret is a fixed test value, never used elsewhere.
+EXPORT_URI = ""
+EXPORT_PSEUDONYM_SECRET = "test-only-pseudonym-secret-0123456789"

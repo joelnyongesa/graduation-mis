@@ -1,6 +1,5 @@
 # Graduation MIS developer commands. Run "make" or "make help" to list them.
 # Works with GNU Make on Linux and on Windows (Git Bash): one plain command per recipe line.
-# The "export" target (Phase 8) is added in that phase.
 
 DOCKER ?= docker
 COMPOSE ?= docker compose
@@ -8,7 +7,7 @@ RUN ?= uv run
 
 .DEFAULT_GOAL := help
 
-.PHONY: help up down logs db migrate superuser seed shell test cov lint fmt type migrations-check lock-check check check-docker
+.PHONY: help up down logs db migrate superuser seed shell test cov lint fmt type migrations-check lock-check check check-docker export
 
 help:
 	@echo Usage: make TARGET
@@ -19,6 +18,7 @@ help:
 	@echo   migrate           Apply migrations inside the app container
 	@echo   superuser         Create an admin user inside the app container
 	@echo   seed              Load the demo programmes; ARGS=--reset wipes demo data first
+	@echo   export            Run the lakehouse export; DATE=YYYY-MM-DD (default yesterday), ARGS=--full
 	@echo   shell             Open a Django shell inside the app container
 	@echo   test              Run the test suite
 	@echo   cov               Run the tests with a coverage report
@@ -50,6 +50,9 @@ superuser:
 
 seed:
 	$(COMPOSE) exec app python manage.py seed_demo $(ARGS)
+
+export:
+	$(COMPOSE) exec app python manage.py export_lakehouse $(if $(DATE),--date $(DATE),) $(ARGS)
 
 shell:
 	$(COMPOSE) exec app python manage.py shell

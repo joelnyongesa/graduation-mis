@@ -43,6 +43,7 @@ INSTALLED_APPS = [
     "apps.livelihoods",
     "apps.monitoring",
     "apps.integrations.kobo",
+    "apps.integrations.export",
     "apps.api",
     "apps.dashboard",
 ]
@@ -101,6 +102,10 @@ DEMO_USER_PASSWORD: str = env("DEMO_USER_PASSWORD", default="")
 EMAIL_CONFIG = env.email_url("EMAIL_URL", default="consolemail://")
 vars().update(EMAIL_CONFIG)
 DEFAULT_FROM_EMAIL: str = env("DEFAULT_FROM_EMAIL", default="Graduation MIS <noreply@example.org>")
+
+# Lakehouse export (SPEC.md §10.2, ADR 0017). Empty values make `export_lakehouse` refuse to run.
+EXPORT_URI: str = env("EXPORT_URI", default="")
+EXPORT_PSEUDONYM_SECRET: str = env("EXPORT_PSEUDONYM_SECRET", default="")
 
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},

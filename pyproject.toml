@@ -15,8 +15,10 @@ dependencies = [
     "djangorestframework-api-key>=3.0",
     "drf-spectacular>=0.28",
     "faker>=30.0",
+    "google-cloud-storage>=3.17.2",
     "gunicorn>=23.0",
     "psycopg[binary]>=3.2",
+    "pyarrow>=26.0.1",
     "whitenoise>=6.8",
 ]
 

@@ -1,0 +1,93 @@
+# PRODUCTION Compose file for a single on-premise VM (docs/DEPLOYMENT.md, path 1).
+# Not the development file: there is no source mount and no runserver. The app runs the image's
+# gunicorn CMD with config.settings.production, behind Caddy, which terminates TLS.
+#
+# Run every command from the repository root, for example:
+#   docker compose -f deploy/compose/docker-compose.prod.yml up -d
+# Compose reads deploy/compose/.env (copied from deploy/compose/.env.example) for the values below.
+
+name: graduation-mis-prod
+
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: graduation_mis
+      POSTGRES_USER: graduation_mis
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in deploy/compose/.env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    # No published port: only the containers on this Compose network can reach the database.
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "graduation_mis", "-d", "graduation_mis"]
+      interval: 5s
+      retries: 10
+
+  # One-shot: applies migrations with the new image, then exits. The app starts only if it exits 0,
+  # the same order as the Cloud Run migrate job (SPEC.md §15). Re-running it is harmless.
+  migrate:
+    image: graduation-mis:${APP_VERSION:?set APP_VERSION in deploy/compose/.env}
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://graduation_mis:${POSTGRES_PASSWORD}@db:5432/graduation_mis
+    command: ["python", "manage.py", "migrate", "--noinput"]
+    restart: "no"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  app:
+    image: graduation-mis:${APP_VERSION}
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://graduation_mis:${POSTGRES_PASSWORD}@db:5432/graduation_mis
+    volumes:
+      # Parquet files written by export_lakehouse when EXPORT_URI=file:///app/exports.
+      - exports:/app/exports
+    # Calls /healthz with the first DJANGO_ALLOWED_HOSTS entry as Host, because Django rejects
+    # any host it does not serve. /healthz is exempt from the HTTPS redirect.
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import os, urllib.request as u; h = os.environ['DJANGO_ALLOWED_HOSTS'].split(',')[0].strip(); u.urlopen(u.Request('http://127.0.0.1:8000/healthz', headers={'Host': h}), timeout=5)"
+      interval: 30s
+      timeout: 10s
+      start_period: 20s
+      retries: 3
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  # Caddy: HTTPS in front of the app. Gets a Let's Encrypt certificate by itself for a public
+  # domain, or uses its own local CA when CADDY_TLS="tls internal" (intranet or local test).
+  proxy:
+    image: caddy:2.10
+    restart: unless-stopped
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?set SITE_ADDRESS in deploy/compose/.env}
+      CADDY_TLS: ${CADDY_TLS:-}
+      HTTPS_PORT: ${HTTPS_PORT:-443}
+    # HTTPS uses the same port inside and outside, so Caddy's HTTP-to-HTTPS redirects name the right port.
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:${HTTPS_PORT:-443}"
+    volumes:
+      # The folder, not the single file: editors replace a file on save, and a single-file mount
+      # keeps showing the old one until the container is re-created.
+      - ./caddy:/etc/caddy:ro
+      # Certificates and keys; keep this volume, or Caddy asks Let's Encrypt again on every start.
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      app:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  exports:
+  caddy_data:
+  caddy_config:

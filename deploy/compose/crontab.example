@@ -1,0 +1,17 @@
+# Scheduled jobs for the VM deployment (docs/DEPLOYMENT.md, path 1). Install with `crontab -e` as the
+# user that runs Docker, after changing REPO to where the repository is checked out.
+# Times are the server's clock; set the VM to UTC (timedatectl set-timezone UTC) so "yesterday" in the
+# export matches the export's UTC dates.
+# `run --rm --no-deps` starts a throw-away container from the app image, without restarting anything.
+
+REPO=/opt/graduation-mis
+COMPOSE="docker compose -f deploy/compose/docker-compose.prod.yml"
+
+# 01:00 — lakehouse export of yesterday's changes (SPEC.md §10.2)
+0 1 * * *  cd $REPO && $COMPOSE run --rm --no-deps app python manage.py export_lakehouse >> /var/log/graduation-mis/export.log 2>&1
+
+# 01:30 — delete rejected Kobo submissions older than 90 days (ADR 0017)
+30 1 * * *  cd $REPO && $COMPOSE run --rm --no-deps app python manage.py purge_rejected_submissions >> /var/log/graduation-mis/purge.log 2>&1
+
+# 02:00 — database backup, keeps 14 days (deploy/compose/backup.sh)
+0 2 * * *  cd $REPO && sh deploy/compose/backup.sh >> /var/log/graduation-mis/backup.log 2>&1

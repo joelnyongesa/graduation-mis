@@ -1,0 +1,12 @@
+# Caddy configuration for the VM deployment (docs/DEPLOYMENT.md, path 1). Mounted at /etc/caddy.
+# SITE_ADDRESS, CADDY_TLS and HTTPS_PORT come from deploy/compose/.env.
+#   Public domain:  SITE_ADDRESS=mis.example.org  CADDY_TLS=              HTTPS_PORT=443 (Let's Encrypt)
+#   Intranet/test:  SITE_ADDRESS=localhost        CADDY_TLS=tls internal  HTTPS_PORT=8443
+# Caddy redirects HTTP to HTTPS, and sets X-Forwarded-Proto, which Django trusts
+# (SECURE_PROXY_SSL_HEADER). Headers of that name sent by clients are replaced, not passed on.
+
+{$SITE_ADDRESS}:{$HTTPS_PORT:443} {
+	{$CADDY_TLS}
+	encode zstd gzip
+	reverse_proxy app:8000
+}

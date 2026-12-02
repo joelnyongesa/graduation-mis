@@ -169,12 +169,13 @@ returned.
 - [docs/CONFIGURATION.md](docs/CONFIGURATION.md) — settings modules, every environment variable, and
   how to configure a new programme.
 - [docs/DATA_PROTECTION.md](docs/DATA_PROTECTION.md) — data-protection rules mapped to features.
+- [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) — production install: Docker Compose on one VM (tested), or
+  Google Cloud Run (written, not yet tested against a real project).
+- [docs/RUNBOOK.md](docs/RUNBOOK.md) — incidents, escalation, rollback, database restore, support tasks.
 - [docs/adr/](docs/adr/README.md) — Architecture Decision Records.
-- [docs/HANDOVER.md](docs/HANDOVER.md) — where the build stands, what Phase 8 and 9 owe, and how to work
-  on the development machine.
+- [docs/HANDOVER.md](docs/HANDOVER.md) — where the build stands, what Phase 9 still owes, and how to
+  work on the development machine.
 - [CHANGELOG.md](CHANGELOG.md) — release history.
-
-Deployment, runbook and data-protection documents arrive in later phases (8 and 9).
 
 ---
 

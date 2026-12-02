@@ -7,6 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+Phase 9, part 1 — deployment and operations without cloud accounts (ADR 0018).
+
+### Added
+
+- Production deployment on a single VM with Docker Compose (`deploy/compose/`): Caddy for HTTPS
+  (Let's Encrypt or an internal CA), a one-shot `migrate` service, an app health check, a crontab for
+  the nightly export, rejected-submission purge and database backup, and `backup.sh`, `restore.sh` and
+  `upgrade.sh`. `upgrade.sh` migrates with the new image while the old one serves, and switches back
+  if the new app is not healthy. Tested on a workstation on 3 December 2026, including a rollback and a
+  database restore.
+- `.github/workflows/deploy.yml`: release tags deploy to Google Cloud Run (Workload Identity
+  Federation, Artifact Registry, migrate job, smoke test of `/healthz`, automatic traffic rollback).
+  **Not yet run against a real GCP project.**
+- `docs/DEPLOYMENT.md` (both paths) and `docs/RUNBOOK.md` (incidents, escalation, rollback, restore,
+  support tasks).
+- A test that every variable in the `.env.example` files is documented in `docs/CONFIGURATION.md`.
+
+### Changed
+
+- The image has an `/app/exports` folder owned by the app user, so an export volume is writable.
+- `ci.yml` can be called by the deploy workflow.
+- `deploy/` and nested `.env` files are kept out of the image build context.
+- `SENTRY_DSN` is documented as reserved and unused (no error-reporting library is installed).
+
 ## [0.9.0] - 2026-12-03
 
 Phase 8 — Export and data protection (ADR 0017).

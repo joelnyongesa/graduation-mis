@@ -43,3 +43,4 @@ Each ADR has these sections, in this order:
 | [0015](0015-dashboard.md) | Dashboard: server-rendered pages, one capability per view | Accepted |
 | [0016](0016-dashboard-follows-the-wireframes.md) | The dashboard follows the wireframes canvas | Accepted |
 | [0017](0017-lakehouse-export-and-exit-flow.md) | Lakehouse export, and what anonymisation reaches | Accepted |
+| [0018](0018-deployment-paths.md) | Deployment paths: Compose on a VM, and Cloud Run by tag | Accepted |

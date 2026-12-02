@@ -1,7 +1,8 @@
 """JSON log formatter for production (one JSON object per line on stdout).
 
 Uses only the standard library. Fields follow names that Google Cloud Logging
-recognises (`severity`, `message`). PII redaction arrives in Phase 8 (SPEC.md §8.3).
+recognises (`severity`, `message`). Personal data is redacted before formatting by
+`apps.core.logging_filters.PiiRedactingFilter` on the handler (SPEC.md §8.3).
 """
 
 import json

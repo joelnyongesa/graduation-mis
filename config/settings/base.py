@@ -137,8 +137,10 @@ LOGGING: dict[str, Any] = {
         "plain": {"format": "%(asctime)s %(levelname)s %(name)s %(message)s"},
         "json": {"()": "apps.core.json_logging.JsonFormatter"},
     },
+    # Redacts known personal-data keys in every record before it is written (SPEC.md §8.3).
+    "filters": {"pii": {"()": "apps.core.logging_filters.PiiRedactingFilter"}},
     "handlers": {
-        "console": {"class": "logging.StreamHandler", "formatter": "plain"},
+        "console": {"class": "logging.StreamHandler", "formatter": "plain", "filters": ["pii"]},
     },
     "root": {"handlers": ["console"], "level": LOG_LEVEL},
     "loggers": {

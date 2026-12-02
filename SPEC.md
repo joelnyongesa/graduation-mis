@@ -88,7 +88,7 @@ coding. So:
 | API | Django REST Framework, `drf-spectacular` (OpenAPI), `django-filter` |
 | API auth | Session auth for the web UI; `djangorestframework-api-key` for machine clients |
 | Database | PostgreSQL 16 (`psycopg[binary]`) |
-| Frontend | Django templates, `django-htmx`, HTMX, Pico CSS, Chart.js. **All front-end assets vendored** under `static/vendor/`; no CDNs (low-connectivity environments) |
+| Frontend | Django templates, `django-htmx`, HTMX, one stylesheet `static/css/app.css` (Field Ledger design system, ADR 0016), vendored WOFF2 fonts, CSS-only charts. **All front-end assets vendored** under `static/vendor/`; no CDNs (low-connectivity environments) |
 | Audit | `django-auditlog` |
 | Config | `django-environ` |
 | Export | `pyarrow` (Parquet), `google-cloud-storage` (production only) |
@@ -138,7 +138,7 @@ graduation-mis/
 │   └── dashboard/     # HTMX views and templates
 ├── templates/
 ├── static/
-│   └── vendor/        # htmx.min.js, pico.min.css, chart.umd.min.js
+│   └── vendor/        # htmx.min.js, fonts/ (WOFF2), swagger-ui/
 ├── docs/
 │   ├── ARCHITECTURE.md
 │   ├── DEPLOYMENT.md
@@ -348,9 +348,9 @@ Supported forms in v1: `household_enrolment`, `mentor_visit`, `outcome_survey`. 
 ## 12. Frontend (`apps/dashboard/`)
 
 - Server-rendered Django templates. HTMX for partial updates (filters, tables, inline forms). No build step.
-- Pico CSS for styling; minimal custom CSS in `static/css/app.css`.
+- The wireframes canvas is the design of record (ADR 0016); all styling lives in `static/css/app.css`.
 - Pages: Login · Programme switcher · Overview dashboard (enrolled, active businesses, BSG savings total, disbursed total, graduation rate per cohort) · Households list/detail · Businesses list/detail · Savings groups list/detail · Mentor visit form · Raw submissions (admin-only support view).
-- Charts: Chart.js, fed by small JSON endpoints that reuse the same selectors.
+- Charts: CSS bars rendered by the server from the same selectors, each with a table of the same figures.
 - Accessibility: semantic HTML, labels on every input, keyboard-usable.
 - Low bandwidth: pages work without JavaScript for reading; keep pages light.
 

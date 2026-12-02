@@ -7,6 +7,39 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-11-24
+
+The dashboard follows the wireframes canvas (ADR 0016).
+
+### Added
+
+- Field Ledger design system in `static/css/app.css`: light and dark tokens, vendored Inter, Space
+  Grotesk and JetBrains Mono, CSS-only motion; side menu on desktop, scrolling top bar under 820 px,
+  phone app bar, bottom tab bar and More sheet under 640 px; theme system/light/dark in a cookie.
+- Sign-in with demo buttons, password reset by email (`EMAIL_URL`), programme switcher, and designed
+  403, 404 and 500 pages.
+- Overview with five figures, cohort filter, CSS bar charts, "Needs attention" and the cohorts
+  table; Government Viewer aggregates grouped by area level or cohort, with suppression.
+- Households list and detail (reveal with a reason, survey timeline, graduation check, livelihood,
+  eligibility), add survey, consent history, consent withdrawal, exit and anonymise.
+- Five-step enrolment form with cascading locations and a server-calculated eligibility score.
+- Businesses, business detail (record tranche, change status, visit timeline), savings groups
+  (money split, members, ledger), Field Mentor home and the mentor visit form.
+- Graduation page with per-household results and bulk graduation; raw submissions support page with
+  status tiles, detail panel and reprocess.
+- CSV exports: overview, households, businesses, graduation, savings group members, aggregates.
+- Programme short name, eligibility threshold and seed-capital tranche plan; business status date;
+  mentor visit source; duplicate count on raw submissions; reveal reason in the audit entry.
+
+### Changed
+
+- The mentor visit checklist has the wireframes' five items.
+- `LOGIN_URL` sign-in page, theme values are now `system`, `light`, `dark`.
+
+### Removed
+
+- Pico CSS and Chart.js (replaced by `app.css` and CSS bar charts).
+
 ## [0.7.0] - 2026-11-23
 
 Phase 7 — Dashboard.

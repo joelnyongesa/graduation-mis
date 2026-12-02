@@ -10,9 +10,10 @@ configuration.
 > **Disclaimer.** This is an independent portfolio project. It is not affiliated with, endorsed by or branded
 > as any real organisation. It uses **synthetic (fake) data only**. Do not load real personal data into it.
 
-**Status:** Phase 5 — API v1. Programmes, geography, participants and consent, permissions, livelihoods,
-monitoring with the graduation engine, a read-only REST API, Kobo/ODK ingestion and the web dashboard exist. The export and deployment come
-in later phases. See [CHANGELOG.md](CHANGELOG.md).
+**Status:** v0.8.0 — Phases 1–7 done. Programmes, geography, participants and consent, permissions,
+livelihoods, monitoring with the graduation engine, a read-only REST API, Kobo/ODK ingestion and a web
+dashboard that follows the wireframes (desktop, phone, dark). Next: Phase 8 (export and data protection),
+then Phase 9 (deployment). See [docs/HANDOVER.md](docs/HANDOVER.md) and [CHANGELOG.md](CHANGELOG.md).
 
 ---
 
@@ -130,7 +131,7 @@ graduation-mis/
 │   ├── monitoring/      # mentor visits, surveys, graduation criteria and engine
 │   ├── integrations/kobo/ # Kobo/ODK webhook, raw submissions, form mappings
 │   ├── api/             # read-only REST API v1, API keys
-│   └── dashboard/       # server-rendered pages (HTMX, Pico CSS, Chart.js)
+│   └── dashboard/       # server-rendered pages following the wireframes (HTMX, app.css)
 ├── templates/
 ├── static/vendor/       # vendored front-end assets (no CDNs)
 ├── docs/                # architecture, configuration, ADRs (more in later phases)
@@ -169,6 +170,8 @@ returned.
   how to configure a new programme.
 - [docs/DATA_PROTECTION.md](docs/DATA_PROTECTION.md) — data-protection rules mapped to features.
 - [docs/adr/](docs/adr/README.md) — Architecture Decision Records.
+- [docs/HANDOVER.md](docs/HANDOVER.md) — where the build stands, what Phase 8 and 9 owe, and how to work
+  on the development machine.
 - [CHANGELOG.md](CHANGELOG.md) — release history.
 
 Deployment, runbook and data-protection documents arrive in later phases (8 and 9).

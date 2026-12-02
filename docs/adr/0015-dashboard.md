@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted — 2026-11-23
+Accepted — 2026-11-23. Assets and look superseded by ADR 0016 (Pico CSS and Chart.js removed).
 
 ## Context
 

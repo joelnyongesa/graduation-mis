@@ -24,6 +24,7 @@ from apps.core.permissions import Capability, require
 from apps.core.schemas import validate_eligibility_answers
 from apps.core.selectors import scope_to_membership
 from apps.core.services import next_code
+from apps.monitoring.models import MentorVisit
 
 from .models import (
     Cohort,
@@ -276,10 +277,15 @@ def anonymise_participant(participant: Participant, reason: str, *, by: User) ->
     """Exit a participant and anonymise them (SPEC.md §8.7).
 
     Names become ANONYMISED, the ParticipantIdentity row (national ID, phone) is deleted, the
-    status becomes Exited with `reason`, and `anonymised_at` is set. Household, business, savings
-    and survey records are kept for statistics. Requires ENROL_PARTICIPANT (the roles that enrol
-    are the roles that exit). Cannot be undone; a second call raises ValidationError.
+    status becomes Exited with `reason`, and `anonymised_at` is set. Notes of mentor visits to
+    the participant's businesses are cleared, and stored Kobo payloads that hold their data are
+    redacted (ADR 0017). Household, business, savings and survey records are kept for
+    statistics. Requires ENROL_PARTICIPANT (the roles that enrol are the roles that exit).
+    Cannot be undone; a second call raises ValidationError.
     """
+    # Imported here: kobo's processors import this module, so a top-level import is circular.
+    from apps.integrations.kobo.services import redact_submissions_for_participant
+
     _require_in_scope(by, participant)
     locked = Participant.objects.select_for_update().get(pk=participant.pk)
     if locked.anonymised_at is not None:
@@ -294,9 +300,36 @@ def anonymise_participant(participant: Participant, reason: str, *, by: User) ->
     with set_actor(by):
         ParticipantIdentity.objects.filter(participant=locked).delete()
         locked.save()
-    logger.info("Participant %s exited (%s) and anonymised", locked.code, exit_reason.value)
+        cleared = _clear_visit_notes(locked)
+    redacted = redact_submissions_for_participant(locked)
+    logger.info(
+        "Participant %s exited (%s) and anonymised; %s visit notes cleared, %s payloads redacted",
+        locked.code,
+        exit_reason.value,
+        cleared,
+        redacted,
+    )
     participant.refresh_from_db()
     return participant
+
+
+def _clear_visit_notes(participant: Participant) -> int:
+    """Empty the notes of every visit to a business the participant owns. Returns the count.
+
+    Notes are free text and may name the owners, so they go with the names (ADR 0017). Each
+    visit is saved on its own so the change is audit-logged (the log masks the old text).
+    """
+    visits = (
+        MentorVisit.objects.select_for_update(of=("self",))
+        .filter(business__owners=participant)
+        .exclude(notes="")
+    )
+    cleared = 0
+    for visit in visits:
+        visit.notes = ""
+        visit.save(update_fields=["notes", "updated_at"])
+        cleared += 1
+    return cleared
 
 
 @transaction.atomic

@@ -1,0 +1,32 @@
+{% extends "admin/base_site.html" %}
+{% load i18n admin_urls %}
+
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+  <a href="{% url 'admin:index' %}">{% translate 'Home' %}</a>
+  &rsaquo; <a href="{% url 'admin:app_list' app_label=opts.app_label %}">{{ opts.app_config.verbose_name }}</a>
+  &rsaquo; <a href="{% url opts|admin_urlname:'changelist' %}">{{ opts.verbose_name_plural|capfirst }}</a>
+  &rsaquo; {{ title }}
+</div>
+{% endblock %}
+
+{% block content %}
+<p>
+  {% blocktranslate count counter=participants|length %}This exits and anonymises {{ counter }} participant.{% plural %}This exits and anonymises {{ counter }} participants.{% endblocktranslate %}
+  {% translate "Their names become ANONYMISED, their national ID and phone number are deleted, notes of visits to their businesses are cleared and stored Kobo payloads are redacted. Household, business, savings and survey figures are kept for statistics. This cannot be undone." %}
+</p>
+<ul>
+  {% for participant in participants %}<li>{{ participant.code }}</li>{% endfor %}
+</ul>
+<form method="post">
+  {% csrf_token %}
+  {% for participant in participants %}
+    <input type="hidden" name="{{ action_checkbox_name }}" value="{{ participant.pk }}">
+  {% endfor %}
+  <input type="hidden" name="action" value="{{ action }}">
+  <input type="hidden" name="post" value="yes">
+  {{ form.as_p }}
+  <input type="submit" value="{% translate 'Exit and anonymise' %}">
+  <a href="{% url opts|admin_urlname:'changelist' %}" class="button cancel-link">{% translate "Cancel" %}</a>
+</form>
+{% endblock %}

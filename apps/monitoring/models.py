@@ -296,5 +296,7 @@ class GraduationRecord(BaseModel):
 
 auditlog.register(OutcomeSurvey)
 auditlog.register(GraduationCriterion)
-auditlog.register(MentorVisit)
+# Visit notes are free text that may name a person, so the audit log records that they changed but
+# never their value: anonymisation clears notes (ADR 0017) and could not reach a copy in the log.
+auditlog.register(MentorVisit, mask_fields=["notes"], mask_callable="apps.core.audit.redact")
 auditlog.register(GraduationRecord)

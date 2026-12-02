@@ -1,6 +1,6 @@
 # Handover: where the build stands and where to pick up
 
-Last updated: 2 December 2026, at release **v0.8.0**. Read [SPEC.md](../SPEC.md) first: it is the
+Last updated: 3 December 2026, at release **v0.9.0** (branch `feat/phase-8-export`). Read [SPEC.md](../SPEC.md) first: it is the
 source of truth. This page says what is finished, what is owed, and how to work on this machine.
 
 ## 1. Status at a glance
@@ -14,10 +14,11 @@ source of truth. This page says what is finished, what is owed, and how to work 
 | 5 API v1 | Done | v0.5.0 |
 | 6 Kobo ingestion | Done | v0.6.0 |
 | 7 Dashboard | Done, then rebuilt to follow the wireframes | v0.7.0, v0.8.0 |
-| 8 Export and data protection | **Next** — partly done (see §3) | — |
-| 9 Deployment and operations | Not started | — |
+| 8 Export and data protection | Done ([ADR 0017](adr/0017-lakehouse-export-and-exit-flow.md)) | v0.9.0 (tag pending, see §3) |
+| 9 Deployment and operations | **Next** | — |
 
-`make check` at v0.8.0: lock check, ruff, mypy, no missing migrations, 1,837 tests passing.
+`make check` at v0.9.0: lock check, ruff, mypy, no missing migrations, 2,004 tests passing, 97% coverage of
+`apps/` (export 99%, Kobo services 95%).
 
 ## 2. What exists
 
@@ -28,41 +29,30 @@ source of truth. This page says what is finished, what is owed, and how to work 
   dark. [ADR 0016](adr/0016-dashboard-follows-the-wireframes.md) lists where it deliberately differs.
   Views are one module per area in `apps/dashboard/views/`; all styling is `static/css/app.css` plus
   small per-page files in `static/css/pages/`.
-- **Decisions:** ADRs 0001–0016 in [docs/adr/](adr/README.md). Read 0010 (permissions), 0011
-  (suppression), 0012 (graduation), 0013 (API), 0014 (Kobo) and 0016 (design) before changing those
+- **Decisions:** ADRs 0001–0017 in [docs/adr/](adr/README.md). Read 0010 (permissions), 0011
+  (suppression), 0012 (graduation), 0013 (API), 0014 (Kobo), 0016 (design) and 0017 (export and anonymisation) before changing those
   areas.
 
-## 3. Phase 8 — what is left
+## 3. Phase 8 — what was done, and what Joel still has to do
 
-Already built during the v0.8.0 dashboard work:
+Built on `feat/phase-8-export` (branched from `feat/design-implementation`), one commit per concern.
+[ADR 0017](adr/0017-lakehouse-export-and-exit-flow.md) records every decision.
 
-- `participants.services.anonymise_participant(participant, reason, *, by)` and
-  `withdraw_consent(participant, *, by)` (SPEC.md §8.7–8.8), tested in
-  `tests/participants/test_anonymise.py`, offered on the household page behind a confirmation step.
+- **Export:** `apps/integrations/export/` (`contracts.py` is the allow-list of 14 entities;
+  `services.py`, `storage.py`, `pseudonym.py`), `export_lakehouse`, `make export DATE=…`, contracts in
+  [data-contracts/](data-contracts/README.md) with a test that keeps them equal to the code.
+- **Anonymisation** now also empties visit notes of the participant's businesses and redacts their
+  processed Kobo payloads; entry points: the household page, `anonymise_participant` command, admin
+  action. The audit log masks visit notes.
+- **Kobo** (Joel-owned): tests first in `788b6ea`, then the implementation in its own commit
+  (Joel said "write it" on 3 December 2026): `redact_submissions_for_participant`,
+  `purge_rejected_submissions` and its command (90-day retention).
+- **Logs:** `apps/core/logging_filters.PiiRedactingFilter` on the console handler.
 
-Still owed (acceptance: "export tests prove no identity columns; anonymisation test passes"):
-
-1. **Lakehouse export** (`apps/integrations/export/`, SPEC.md §10.2): `export_lakehouse --date`
-   (default yesterday UTC) and `--full`; one Parquet file per entity to `EXPORT_URI`
-   (`<entity>/dt=YYYY-MM-DD/part-000.parquet`); incremental by `updated_at`; pseudonymous
-   `participant_key` = HMAC-SHA256(participant UUID, `EXPORT_PSEUDONYM_SECRET`); never names, national
-   IDs, phones, eligibility answers or visit notes. Needs `pyarrow` (listed in §4; add with
-   `UV_FROZEN=0 uv add pyarrow` in the tools container) and `google-cloud-storage` for production only.
-2. **Data contracts:** one `docs/data-contracts/<entity>.md` per exported entity, with
-   `schema_version`; changing one bumps its version and the CHANGELOG.
-3. **Anonymisation entry points:** a management command and a Django admin action, both with
-   confirmation, calling the existing service.
-4. **Kobo payloads on anonymisation:** redact any `RawSubmission.payload` that still holds the
-   participant's data (TODO in ADR 0014 and DATA_PROTECTION.md), and decide a retention limit for
-   rejected submissions.
-5. **PII log filter:** a logging filter that redacts known PII keys, wired into `LOGGING`, with a test
-   (§8.3).
-6. **Mentor-visit notes:** decide how notes are handled by anonymisation and the export (open TODO in
-   DATA_PROTECTION.md). The export should leave them out.
-7. **Tests (§11.5, §11.6):** no identity columns ever appear; the key is stable across runs;
-   incremental vs full; anonymisation removes identity data; the log filter redacts.
-8. **Docs:** DATA_PROTECTION.md rows 3, 5 and 7; CONFIGURATION.md for `EXPORT_URI` and
-   `EXPORT_PSEUDONYM_SECRET` (already listed as "not used yet"); `make export DATE=…` in the Makefile.
+**Joel to do:** merge `feat/design-implementation` and `feat/phase-8-export` into `main` and tag
+`v0.8.0` (commit `fe4a3e2`) and `v0.9.0` (the release commit). Not merged or tagged yet. Also review
+`tests/dashboard/test_overview.py`: it has an uncommitted change (dates relative to
+today).
 
 ## 4. Phase 9 — what it needs
 
@@ -98,6 +88,9 @@ account, a GitHub remote (the repo has none yet), the public demo URL, and the 2
   `sourceMappingURL` to a missing file breaks the build; a test guards this).
 - **The app container runs `migrate` on start.** Never run `migrate` while it is starting (a race
   crashed it once); restart the container instead.
+- **Run ruff with `--no-cache`** in the tools container. A shared `.ruff_cache` made ruff panic
+  ("wrong package cache") and three bind-mounted files were left as null bytes. After container runs
+  that write files, check new files for null bytes before committing.
 - **Ports:** Postgres on 127.0.0.1:5433 (5432 is taken), app on 8000.
 - **Disk:** C: filled up twice and hung Docker. Check `(Get-PSDrive C).Free` before image builds.
 - **Parallel agents:** worktree isolation fails here (drive-letter case), so agents share the main
@@ -115,5 +108,5 @@ account, a GitHub remote (the repo has none yet), the public demo URL, and the 2
 
 ## 8. Prompt for the next session
 
-> Read SPEC.md and docs/HANDOVER.md, then start Phase 8 (export and data protection) from §3 of the
+> Read SPEC.md and docs/HANDOVER.md, then start Phase 9 (deployment and operations) from §4 of the
 > handover.

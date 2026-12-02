@@ -7,6 +7,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-03
+
+Phase 8 — Export and data protection (ADR 0017).
+
+### Added
+
+- `export_lakehouse [--date YYYY-MM-DD] [--full]` and `make export DATE=…`: one Parquet file per
+  entity (14 entities) to `EXPORT_URI` (`file://` or `gs://`), at
+  `<entity>/dt=YYYY-MM-DD/part-000.parquet`, incremental by `updated_at` or a full snapshot.
+  Participants appear only as `participant_key` (HMAC-SHA256 with `EXPORT_PSEUDONYM_SECRET`).
+- Data contracts, `schema_version` 1, for every exported entity in `docs/data-contracts/`.
+- `anonymise_participant` management command and a Participant admin action, both with a
+  confirmation step.
+- `purge_rejected_submissions [--days 90]`: rejected Kobo submissions are deleted after a
+  retention limit.
+- A logging filter that redacts personal-data keys in every log record.
+- Settings `EXPORT_URI` and `EXPORT_PSEUDONYM_SECRET` are now used (secret: at least 32
+  characters). Dependencies: `pyarrow`, `google-cloud-storage`.
+
+### Changed
+
+- Anonymising a participant also empties the notes of visits to their businesses and redacts the
+  processed Kobo payloads that held their data.
+- The audit log masks mentor-visit notes.
+
 ## [0.8.0] - 2026-11-24
 
 The dashboard follows the wireframes canvas (ADR 0016).

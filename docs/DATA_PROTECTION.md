@@ -1,7 +1,6 @@
 # Data protection
 
-This document maps the data-protection rules in SPEC.md §8 to the features that implement them. It
-describes the system as it stands in **Phase 4** and marks what is planned for later phases.
+This document maps the data-protection rules in SPEC.md §8 to the features that implement them. It describes the system as it stands in **Phase 8** and marks what is planned for later phases.
 
 The system is designed to follow the principles of the Kenya Data Protection Act, 2019: consent, data
 minimisation, role-limited access, an audit trail, and anonymisation on exit.
@@ -17,11 +16,11 @@ law.
 |---|---|---|---|
 | 1. Synthetic data only | Lawful processing; no real people's data in a demo | `seed_demo` generates fictional people with Faker. Only top-level region names are real places. Test factories use `example.org` emails. | — |
 | 2. Minimisation | Data minimisation (TODO(verify)) | Models hold only the fields listed in SPEC.md §6. Identity data (national ID, phone) is kept in a separate `ParticipantIdentity` table. Adding a personal-data field requires an ADR and an update to this document. Phase 4 adds no personal-data fields (see [Livelihoods, surveys and graduation](#livelihoods-surveys-and-graduation)). | — |
-| 3. No PII in logs | Confidentiality, security of processing (TODO(verify)) | Services log codes and UUIDs only, never names, national IDs or phone numbers; tests check the enrolment log and the graduation log. | Phase 8: a logging filter that redacts known PII keys, with a test. |
+| 3. No PII in logs | Confidentiality, security of processing (TODO(verify)) | Services log codes and UUIDs only, never names, national IDs or phone numbers; tests check the enrolment log and the graduation log. As a safety net, `apps.core.logging_filters.PiiRedactingFilter` on the log handler redacts the values of known personal-data keys (`first_name`, `last_name`, `full_name`, `national_id`, `phone_number`, `email`, `notes`) in log arguments, `extra=` fields and `key=value` text (ADR 0017). It matches keys, so a name written into a message on its own is not caught. | — |
 | 4. No PII in URLs | Confidentiality | Admin, API and dashboard URLs use UUIDs and programme codes; filters take UUIDs, codes and dates only. | — |
-| 5. Exports exclude identity fields | Pseudonymisation, minimisation (TODO(verify)) | — | Phase 8: the lakehouse export uses a pseudonymous `participant_key` (HMAC-SHA256) and never exports names, national IDs or phone numbers. |
+| 5. Exports exclude identity fields | Pseudonymisation, minimisation (TODO(verify)) | `export_lakehouse` exports an allow-list of columns per entity ([data contracts](data-contracts/README.md)). Participants appear only as `participant_key`, HMAC-SHA256 of their UUID with `EXPORT_PSEUDONYM_SECRET`. Names, national IDs, phone numbers, participant UUIDs and codes, eligibility answers, visit notes, business and group names, consent records and user references are never exported; tests check both the column names and the file contents. The export is pseudonymised, not anonymised: whoever receives it must protect it as personal data (ADR 0017). | — |
 | 6. Audit | Accountability (TODO(verify)) | `django-auditlog` records every change to every model, with the signed-in user as actor. `User` entries leave out the password hash. Participant names, national IDs and phone numbers appear only as `[redacted]`, so the log never holds a copy that anonymisation would miss. The `CodeSequence` counter is not audited (ADR 0009). Revealing a full national ID or phone number is logged as an explicit `access` entry naming the user, the participant and the field, never the value (see [Identity data and access](#identity-data-and-access)). | — |
-| 7. Exit and anonymisation | Storage limitation; right to erasure (TODO(verify)) | `Participant` has `exit_reason` and `anonymised_at`. Database constraints: an exited participant must have an exit reason, and only an exited participant can be anonymised. Deleting a `ParticipantIdentity` never deletes the participant's programme data. `participants.services.anonymise_participant` replaces names with ANONYMISED, deletes the identity record and sets `anonymised_at`; the household page offers it behind a confirmation step (ADR 0016). | Phase 8: management command, admin action, and redacting raw Kobo payloads that still hold the participant's data. |
+| 7. Exit and anonymisation | Storage limitation; right to erasure (TODO(verify)) | `Participant` has `exit_reason` and `anonymised_at`. Database constraints: an exited participant must have an exit reason, and only an exited participant can be anonymised. Deleting a `ParticipantIdentity` never deletes the participant's programme data. `participants.services.anonymise_participant` replaces names with ANONYMISED, deletes the identity record and sets `anonymised_at`; the household page offers it behind a confirmation step (ADR 0016), as do the `anonymise_participant` management command and a Participant admin action (ADR 0017). Anonymisation also empties the notes of visits to the participant's businesses and redacts the processed Kobo payloads that held their data. | — |
 | 8. Consent withdrawal | Consent can be withdrawn (TODO(verify)) | `ConsentRecord.withdrawn_at`, which cannot be earlier than `obtained_at`. `withdraw_consent` records the withdrawal, exits the participant, then anonymises them; offered on the household page with a confirmation step. | — |
 | 9. Secrets | Security of processing | Secrets come only from environment variables (Secret Manager in production). `.env` is git-ignored; `.env.example` holds dummy values. A pre-commit hook blocks obvious secrets. | — |
 | 10. This document | Accountability | This mapping. | Updated in every phase that touches personal data. |
@@ -116,9 +115,10 @@ adds **no new personal-data fields**.
   a snapshot of the criteria results. They hold no personal data beyond the household reference.
 - **Mentor-visit notes** are free text, so they could hold anything a mentor types. Guidance: **mentors
   should not write names, national ID numbers or phone numbers in visit notes**; refer to the business code
-  instead. The system does not enforce this yet.
-  TODO(Phase 8): decide how notes are handled by anonymisation and the export (for example, leave notes out
-  of the export, or clear them when a business's owners are anonymised).
+  instead. The system does not enforce this. To limit the harm when it happens (ADR 0017): notes are never
+  exported; anonymising a participant empties the notes of every visit to a business they own; and the
+  audit log records that notes changed but never their text. Audit entries written before Phase 8 still
+  hold old note text (synthetic demo data only; a real deployment would need a clean-up).
 - All new models are audit-logged. Services log codes and UUIDs only.
 
 ## Kobo/ODK ingestion (Phase 6)
@@ -135,8 +135,12 @@ See [ADR 0014](adr/0014-kobo-ingestion.md).
 - **Ingest tokens** are stored as SHA-256 hashes, shown once, and rotated with one command.
 - **Consent** is required as for any enrolment: the form must supply version, method, time and the
   member who obtained it, and `enrol_participant` refuses the submission otherwise.
-- TODO(Phase 8): anonymising a participant must also redact any raw payload still holding their data,
-  and rejected submissions need a retention limit.
+- **On anonymisation** (ADR 0017), the processed enrolment payload that created the participant has every
+  personal value redacted, and processed mentor-visit payloads for their businesses have the notes
+  redacted.
+- **Retention:** rejected submissions are deleted 90 days after they were received
+  (`purge_rejected_submissions --days 90`, nightly in production from Phase 9). Received and processed
+  submissions are not purged. TODO(verify): whether 90 days is a defensible retention period.
 
 ## Demo accounts
 

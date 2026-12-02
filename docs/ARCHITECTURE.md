@@ -48,7 +48,7 @@ flowchart LR
 
 In Phase 5 the Django admin, `/healthz`, PostgreSQL, the `seed_demo` command, the permission layer, the
 livelihoods and monitoring domain with the graduation engine, and the read-only REST API (`/api/v1/`, ADR 0013)
-exist, as do Kobo/ODK ingestion (Phase 6) and the dashboard (Phase 7). The export (Phase 8) is planned.
+exist, as do Kobo/ODK ingestion (Phase 6), the dashboard (Phase 7) and the lakehouse export (Phase 8).
 
 ## Modular monolith
 
@@ -62,7 +62,7 @@ boundaries. See [ADR 0001](adr/0001-modular-monolith.md).
 | `livelihoods` | `Business` (1 to 3 owners via `BusinessOwner`), `Disbursement` (numbered tranches; recorded, never paid), `SavingsGroup`, `SavingsGroupMembership` (open while `left_on` is empty), `SavingsEntry`; services to register a business, set its status, record a disbursement, form a group, add and remove members, and record savings entries; scoped selectors (`businesses_for_user`, `disbursements_for_user`, `savings_groups_for_user`) | **Exists (Phase 4)** |
 | `monitoring` | `OutcomeSurvey`, `GraduationCriterion` (configuration, edited in the admin), `MentorVisit` (fixed checklist), `GraduationRecord`; services `record_outcome_survey`, `record_mentor_visit`; graduation engine in `graduation.py` (`evaluate_household`, `graduate_household`; see [GRADUATION.md](GRADUATION.md) and [ADR 0012](adr/0012-graduation-engine-and-record.md)); scoped selectors (`mentor_visits_for_user`, `outcome_surveys_for_user`, `graduation_result_for_user`) | **Exists (Phase 4)** |
 | `integrations/kobo` | Webhook, `RawSubmission`, `FormMapping`, processors | Phase 6 (ADR 0014) |
-| `integrations/export` | Lakehouse export, data contracts | Planned, Phase 8 |
+| `integrations/export` | Lakehouse export, data contracts ([ADR 0017](adr/0017-lakehouse-export-and-exit-flow.md)) | Phase 8 |
 | `api` | v1 routers, serializers, viewsets (thin), API keys, access, errors, throttling | Phase 5 (ADR 0013) |
 | `dashboard` | Server-rendered HTMX views and templates | Phase 7 (ADR 0015) |
 
@@ -228,16 +228,20 @@ Store first, then process. See [ADR 0006](adr/0006-raw-submission-store-then-pro
 
 Processing is synchronous inside the request. There is no task queue ([ADR 0004](adr/0004-no-task-queue.md)).
 
-### Export to the lakehouse — planned, Phase 8
+### Export to the lakehouse (Phase 8, [ADR 0017](adr/0017-lakehouse-export-and-exit-flow.md))
 
-1. A management command, `export_lakehouse --date YYYY-MM-DD`, runs nightly (in production as a scheduled
-   Cloud Run Job).
-2. It reads rows changed on that date (or all rows with `--full`) through selectors.
+1. A management command, `export_lakehouse [--date YYYY-MM-DD] [--full]`, runs nightly (in production as a
+   scheduled Cloud Run Job, Phase 9). The default date is yesterday in UTC.
+2. It reads the rows whose `updated_at` falls on that date (or all rows with `--full`), one query per
+   entity, taking only the columns its contract lists (`apps/integrations/export/contracts.py`).
 3. It writes one Parquet file per entity to `EXPORT_URI`, partitioned as
    `<entity>/dt=YYYY-MM-DD/part-000.parquet`.
 4. Participants are identified only by a pseudonymous `participant_key` (HMAC-SHA256 of the UUID).
-   Names, national IDs and phone numbers are never exported.
-5. Each entity's columns are defined in a versioned data contract in `docs/data-contracts/`.
+   Names, national IDs, phone numbers, eligibility answers, visit notes and user references are never
+   exported.
+5. Each entity's columns are defined in a versioned data contract in
+   [docs/data-contracts/](data-contracts/README.md); a test checks the documents match the code.
+6. A day with no changes still writes empty files; a re-run replaces the day's files.
 
 ## Environments
 

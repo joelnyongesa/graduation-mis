@@ -42,3 +42,4 @@ Each ADR has these sections, in this order:
 | [0014](0014-kobo-ingestion.md) | Kobo/ODK ingestion: store first, process once, explain every rejection | Accepted |
 | [0015](0015-dashboard.md) | Dashboard: server-rendered pages, one capability per view | Accepted |
 | [0016](0016-dashboard-follows-the-wireframes.md) | The dashboard follows the wireframes canvas | Accepted |
+| [0017](0017-lakehouse-export-and-exit-flow.md) | Lakehouse export, and what anonymisation reaches | Accepted |

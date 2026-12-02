@@ -11,13 +11,17 @@ import hmac
 import logging
 import secrets
 from dataclasses import dataclass
+from datetime import datetime, timedelta
 from typing import Any
 
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
-from django.db.models import F
+from django.db.models import F, Q
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
+
+from apps.monitoring.models import MentorVisit
+from apps.participants.models import Participant
 
 from .fields import PERSONAL_FIELDS, REDACTED, Target
 from .models import FormMapping, RawSubmission, Source, SubmissionStatus
@@ -163,11 +167,69 @@ def error_details(error: ValidationError) -> dict[str, list[str]]:
     return {"non_field_errors": [str(m) for m in error.messages]}
 
 
-def _redacted(payload: dict[str, Any], mapping: FormMapping) -> dict[str, Any]:
-    """The payload with personal values replaced, once they live in their proper tables."""
+def _redacted(
+    payload: dict[str, Any], mapping: FormMapping, fields: frozenset[str] = PERSONAL_FIELDS
+) -> dict[str, Any]:
+    """The payload with the values of our `fields` replaced, found through the form's mapping."""
     cleaned = dict(payload)
-    for field in PERSONAL_FIELDS:
+    for field in fields:
         key = mapping.field_map.get(field)
         if key and key in cleaned:
             cleaned[key] = REDACTED
     return cleaned
+
+
+# --- data protection (ADR 0017)
+
+NOTE_FIELDS = frozenset({"notes"})
+
+
+@transaction.atomic
+def redact_submissions_for_participant(participant: Participant) -> int:
+    """Redact stored payloads that still hold a participant's data. Called on anonymisation.
+
+    Processed submissions only: the enrolment that created the participant loses every
+    personal value, and visits to the participant's businesses lose their notes. Received and
+    rejected submissions are left to the retention limit (purge_rejected_submissions).
+    Returns how many submissions changed; a second call changes nothing.
+    """
+    visits = MentorVisit.objects.filter(business__owners=participant).values("pk")
+    submissions = (
+        RawSubmission.objects.select_for_update(of=("self",))
+        .select_related("mapping")
+        .filter(status=SubmissionStatus.PROCESSED, mapping__isnull=False)
+        .filter(
+            Q(record_type=RECORD_TYPES[Target.HOUSEHOLD_ENROLMENT], record_id=participant.pk)
+            | Q(record_type=RECORD_TYPES[Target.MENTOR_VISIT], record_id__in=visits)
+        )
+    )
+    changed = 0
+    for submission in submissions:
+        if submission.mapping is None:  # excluded by the filter; narrows the type
+            continue
+        is_enrolment = submission.record_type == RECORD_TYPES[Target.HOUSEHOLD_ENROLMENT]
+        fields = PERSONAL_FIELDS if is_enrolment else NOTE_FIELDS
+        payload = _redacted(submission.payload, submission.mapping, fields)
+        if payload != submission.payload:
+            submission.payload = payload
+            submission.save(update_fields=["payload", "updated_at"])
+            changed += 1
+    logger.info("Redacted %s Kobo payloads for participant %s", changed, participant.code)
+    return changed
+
+
+def purge_rejected_submissions(*, older_than_days: int, now: datetime | None = None) -> int:
+    """Delete rejected submissions received more than `older_than_days` days ago.
+
+    A rejected payload can hold personal data that never reached the proper tables, so it is
+    kept only long enough for support to fix and reprocess it. Received and processed
+    submissions are never deleted. Returns how many were deleted.
+    """
+    if older_than_days < 1:
+        raise ValueError("older_than_days must be at least 1")
+    cutoff = (now or timezone.now()) - timedelta(days=older_than_days)
+    deleted, _ = RawSubmission.objects.filter(
+        status=SubmissionStatus.REJECTED, created_at__lt=cutoff
+    ).delete()
+    logger.info("Purged %s rejected Kobo submissions older than %s days", deleted, older_than_days)
+    return deleted

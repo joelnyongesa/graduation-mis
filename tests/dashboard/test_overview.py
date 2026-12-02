@@ -201,7 +201,15 @@ def test_missing_surveys_of_a_running_cohort_need_attention(world):
 
 
 def test_nothing_to_do_says_so(world):
-    # The fixture's cohorts are running, so their baseline is due: record it.
+    # Dates relative to today, so only the baseline is due whatever day the test runs on
+    # (fixed dates made the midline fall due on later days).
+    now = today(world.programme)
+    for side in (world.a, world.b):
+        cohort = side.participant.cohort
+        cohort.start_date = now - dt.timedelta(days=60)
+        cohort.end_date = now + dt.timedelta(days=600)
+        cohort.save()
+    # Their baseline is due: record it.
     OutcomeSurveyFactory(household=world.a.household)
     OutcomeSurveyFactory(household=world.b.household)
 

@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.10.1] - 2026-12-03
+
+### Fixed
+
+- Cloud Run deploys: the health check is also served at `/health`, and the deploy smoke test uses it.
+  Cloud Run answers some paths ending in `z`, including `/healthz`, with its own 404, so the first
+  deploy failed its smoke test and rolled back. `/healthz` is unchanged.
+
 ## [0.10.0] - 2026-12-03
 
 Phase 9, part 1 — deployment and operations without cloud accounts (ADR 0018).
@@ -293,7 +301,8 @@ Phase 1 — Foundation.
 - Documentation: `README.md`, `docs/ARCHITECTURE.md`, `docs/CONFIGURATION.md`, ADRs 0001–0007, pull request
   template.
 
-[Unreleased]: https://github.com/joelnyongesa/graduation-mis/compare/v0.10.0...HEAD
+[Unreleased]: https://github.com/joelnyongesa/graduation-mis/compare/v0.10.1...HEAD
+[0.10.1]: https://github.com/joelnyongesa/graduation-mis/compare/v0.10.0...v0.10.1
 [0.10.0]: https://github.com/joelnyongesa/graduation-mis/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/joelnyongesa/graduation-mis/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/joelnyongesa/graduation-mis/compare/v0.7.0...v0.8.0

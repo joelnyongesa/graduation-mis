@@ -9,6 +9,9 @@ from apps.dashboard.views import auth
 
 urlpatterns = [
     path("healthz", healthz, name="healthz"),
+    # Same check for Cloud Run, whose front end answers some paths ending in "z" (such as /healthz)
+    # itself with a 404, so they never reach the app (ADR 0018).
+    path("health", healthz, name="health"),
     # URLPathVersioning reads <version>; only "v1" is allowed (settings ALLOWED_VERSIONS).
     re_path(r"^api/(?P<version>v1)/", include("apps.api.urls")),
     path("admin/", admin.site.urls),

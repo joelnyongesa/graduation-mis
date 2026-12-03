@@ -40,7 +40,7 @@ source mounted and migrates on start; neither is safe in production.
 
 - Runs on `v*.*.*` tags, after calling `ci.yml` on the same commit.
 - Workload Identity Federation; no service-account key exists.
-- Image tagged with the version and the git SHA; `/healthz` must report that SHA for the smoke test to
+- Image tagged with the version and the git SHA; `/health` must report that SHA for the smoke test to
   pass.
 - The revision serving before the deploy is recorded; if the smoke test fails, all traffic goes back to it.
   After every deploy traffic is set `--to-latest`, because a rollback pins traffic to one revision.
@@ -52,6 +52,9 @@ source mounted and migrates on start; neither is safe in production.
 
 ## Consequences
 
+- **`/health` beside `/healthz`.** SPEC.md §13 names `/healthz`, but Cloud Run reserves some paths ending
+  in `z` and answers them with a 404 itself. The same check is also served at `/health`, which the Cloud
+  Run smoke test uses; `/healthz` stays for the VM path and the spec.
 - An ICT team runs four containers and one crontab, with no registry and no cloud account.
 - Caddy is one more image to keep up to date (pinned to a minor version in the Compose file).
 - Rollback on either path is safe only while migrations stay backward compatible (SPEC.md §15).

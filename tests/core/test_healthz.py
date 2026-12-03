@@ -25,6 +25,13 @@ def test_healthz_returns_503_when_database_is_unreachable(client, monkeypatch):
     assert response.json() == {"status": "error", "db": "error", "version": "test"}
 
 
+def test_health_serves_the_same_check_for_cloud_run(client):
+    response = client.get(reverse("health"))
+
+    assert response.status_code == 200
+    assert response.json() == {"status": "ok", "db": "ok", "version": "test"}
+
+
 def test_healthz_accepts_head(client):
     assert client.head(reverse("healthz")).status_code == 200
 

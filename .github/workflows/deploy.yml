@@ -5,7 +5,7 @@
 # remove this notice and record the date in docs/DEPLOYMENT.md.
 #
 # Trigger: pushing a tag such as v0.10.0. Order: CI checks → build and push the image → migrate job
-# → deploy the service → smoke test /healthz → point the scheduled jobs at the new image.
+# → deploy the service → smoke test /health → point the scheduled jobs at the new image.
 # If the smoke test fails, traffic goes back to the revision that served before, and the run fails.
 #
 # One-time setup (docs/DEPLOYMENT.md) creates everything this file expects, and these GitHub
@@ -107,12 +107,13 @@ jobs:
           gcloud run deploy "$SERVICE" --region "$REGION" --image "${IMAGE}:${GITHUB_SHA}" --quiet
           gcloud run services update-traffic "$SERVICE" --region "$REGION" --to-latest --quiet
 
-      - name: Smoke test /healthz
-        # Passes when /healthz answers 200 with db "ok" and this commit's SHA as version.
+      - name: Smoke test /health
+        # /health, not /healthz: Cloud Run answers some paths ending in "z" itself (ADR 0018).
+        # Passes when /health answers 200 with db "ok" and this commit's SHA as version.
         run: |
           url="$(gcloud run services describe "$SERVICE" --region "$REGION" --format='value(status.url)')"
           for attempt in 1 2 3 4 5 6 7 8 9 10; do
-            body="$(curl -fsS --max-time 10 "${url}/healthz" || true)"
+            body="$(curl -fsS --max-time 10 "${url}/health" || true)"
             echo "Attempt ${attempt}: ${body}"
             if [ "$(echo "$body" | jq -r '.status + " " + .db + " " + .version' 2>/dev/null)" = "ok ok ${GITHUB_SHA}" ]; then
               echo "Smoke test passed."
@@ -120,7 +121,7 @@ jobs:
             fi
             sleep 6
           done
-          echo "::error::Smoke test failed: /healthz did not report ok with version ${GITHUB_SHA}."
+          echo "::error::Smoke test failed: /health did not report ok with version ${GITHUB_SHA}."
           exit 1
 
       - name: Roll back traffic to the previous revision

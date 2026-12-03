@@ -18,7 +18,7 @@ DATABASES = {"default": database_config(env("DATABASE_URL"))}
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 SECURE_SSL_REDIRECT = True
 # Platform health probes call the container over plain HTTP; do not redirect them.
-SECURE_REDIRECT_EXEMPT = [r"^healthz$"]
+SECURE_REDIRECT_EXEMPT = [r"^healthz$", r"^health$"]
 SESSION_COOKIE_SECURE = True
 CSRF_COOKIE_SECURE = True
 # Start HSTS at 30 days without subdomains or preload; raise it once HTTPS is proven.

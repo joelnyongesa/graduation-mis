@@ -151,7 +151,9 @@ def test_missing_survey_rounds_show_their_due_dates(world):
 def test_field_mentor_never_sees_identity_or_exit(world):
     body = world.client(MENTOR).get(url("household", world, world.a.household.pk)).content.decode()
 
-    assert NATIONAL_ID[-3:] not in body
+    # The full ID and any masked form ("•••••678"); a bare "678" can occur by chance in a UUID.
+    assert NATIONAL_ID not in body
+    assert "•" + NATIONAL_ID[-3:] not in body
     assert "Reveal" not in body
     assert "Exit participant" not in body
 

@@ -357,9 +357,13 @@ gcloud run deploy graduation-mis --region="$REGION" --image="$PLACEHOLDER" --ser
   --allow-unauthenticated --min-instances=0 --max-instances=1 --cpu-boost --memory=512Mi \
   --set-secrets="$SECRETS"
 
-SERVICE_HOST="$(gcloud run services describe graduation-mis --region="$REGION" --format='value(status.url)' | sed 's#https://##')"
+# A service answers on two addresses: the short one (shown by `gcloud run deploy`) and an older-style
+# one (status.url). Django must allow both, or one of them returns "400 Bad Request".
+SHORT_HOST="graduation-mis-${PROJECT_NUMBER}.${REGION}.run.app"
+STATUS_HOST="$(gcloud run services describe graduation-mis --region="$REGION" --format='value(status.url)' | sed 's#https://##')"
+echo "$SHORT_HOST $STATUS_HOST"
 # ^@^ makes "@" the separator, so values may contain commas.
-ENV_VARS="^@^DJANGO_ALLOWED_HOSTS=${SERVICE_HOST}@DJANGO_CSRF_TRUSTED_ORIGINS=https://${SERVICE_HOST}@EXPORT_URI=gs://${EXPORT_BUCKET}/lakehouse@DEMO_MODE=True@LOG_LEVEL=INFO"
+ENV_VARS="^@^DJANGO_ALLOWED_HOSTS=${SHORT_HOST},${STATUS_HOST}@DJANGO_CSRF_TRUSTED_ORIGINS=https://${SHORT_HOST},https://${STATUS_HOST}@EXPORT_URI=gs://${EXPORT_BUCKET}/lakehouse@DEMO_MODE=True@LOG_LEVEL=INFO"
 gcloud run services update graduation-mis --region="$REGION" --set-env-vars="$ENV_VARS"
 
 for job in "migrate:migrate,--noinput" "export-lakehouse:export_lakehouse" "purge-rejected:purge_rejected_submissions" "seed-demo:seed_demo"; do
@@ -371,7 +375,7 @@ done
 
 `DEMO_MODE=True` is for the public demo only. `seed-demo` is not updated by the workflow; update its
 image and run it by hand once after the first release (see 2.4). If you reconnected Cloud Shell, set
-`SERVICE_HOST` and `ENV_VARS` again (the two lines above) before using them.
+`SHORT_HOST`, `STATUS_HOST` and `ENV_VARS` again (the lines above) before using them.
 
 **Cloud Scheduler**
 

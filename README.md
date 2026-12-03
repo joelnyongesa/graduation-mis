@@ -10,7 +10,7 @@ configuration.
 > **Disclaimer.** This is an independent portfolio project. It is not affiliated with, endorsed by or branded
 > as any real organisation. It uses **synthetic (fake) data only**. Do not load real personal data into it.
 
-**Status:** v0.10.2 — Phases 1–8 done and deployed to Google Cloud Run (Phase 9). Programmes, geography,
+**Status:** v0.10.3 — Phases 1–8 done and deployed to Google Cloud Run (Phase 9). Programmes, geography,
 participants and consent, permissions, livelihoods, monitoring with the graduation engine, a read-only REST
 API, Kobo/ODK ingestion, a web dashboard that follows the wireframes (desktop, phone, dark), and a
 pseudonymised lakehouse export. See [docs/HANDOVER.md](docs/HANDOVER.md) and [CHANGELOG.md](CHANGELOG.md).

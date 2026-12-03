@@ -5,6 +5,25 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="light dark">
   <title>{% block title %}{% translate "Graduation MIS" %}{% endblock %}</title>
+  {% comment %}Link previews (Open Graph, read by chat apps and social sites) and icons. Crawlers need absolute URLs.{% endcomment %}
+  {% translate "A management information system for poverty-graduation programmes: enrolment and consent, seed capital, savings groups, mentor visits and graduation criteria. Independent portfolio project with synthetic data only." as site_description %}
+  {% static "img/og-image.png" as og_image %}
+  <meta name="description" content="{{ site_description }}">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="{% translate 'Graduation MIS' %}">
+  <meta property="og:title" content="{% translate 'Graduation MIS' %}">
+  <meta property="og:description" content="{{ site_description }}">
+  <meta property="og:url" content="{{ request.scheme }}://{{ request.get_host }}{{ request.path }}">
+  <meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{{ og_image }}">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="{% translate 'Graduation MIS: the MIS for poverty-graduation programmes' %}">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#F4F6F4" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0E1512" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="{% static 'img/favicon.ico' %}" sizes="48x48">
+  <link rel="icon" href="{% static 'img/favicon.svg' %}" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="{% static 'img/apple-touch-icon.png' %}">
   <link rel="preload" href="{% static 'vendor/fonts/inter-latin-wght-normal.woff2' %}" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="{% static 'vendor/fonts/space-grotesk-latin-wght-normal.woff2' %}" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="{% static 'css/app.css' %}">

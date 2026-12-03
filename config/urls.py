@@ -4,10 +4,11 @@ from django.contrib import admin
 from django.contrib.auth import views as auth_views
 from django.urls import include, path, re_path
 
-from apps.core.views import healthz
+from apps.core.views import favicon, healthz
 from apps.dashboard.views import auth
 
 urlpatterns = [
+    path("favicon.ico", favicon, name="favicon"),
     path("healthz", healthz, name="healthz"),
     # Same check for Cloud Run, whose front end answers some paths ending in "z" (such as /healthz)
     # itself with a 404, so they never reach the app (ADR 0018).

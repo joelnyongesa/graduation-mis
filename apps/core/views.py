@@ -4,7 +4,8 @@ import logging
 
 from django.conf import settings
 from django.db import DatabaseError, connection
-from django.http import HttpRequest, JsonResponse
+from django.http import HttpRequest, HttpResponsePermanentRedirect, JsonResponse
+from django.templatetags.static import static
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_safe
 
@@ -33,3 +34,9 @@ def healthz(request: HttpRequest) -> JsonResponse:
         {"status": "ok" if healthy else "error", "db": db_status, "version": settings.APP_VERSION},
         status=200 if healthy else 503,
     )
+
+
+@require_safe
+def favicon(request: HttpRequest) -> HttpResponsePermanentRedirect:
+    """Send /favicon.ico to the static icon: browsers and link crawlers ask for it at the root."""
+    return HttpResponsePermanentRedirect(static("img/favicon.ico"))

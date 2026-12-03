@@ -1,6 +1,7 @@
 # Handover: where the build stands and where to pick up
 
-Last updated: 3 December 2026, at release **v0.9.0** (branch `feat/phase-8-export`). Read [SPEC.md](../SPEC.md) first: it is the
+Last updated: 3 December 2026, after Phase 9 part 1 (branch `feat/phase-9-deploy`, unreleased, on top of
+**v0.9.0**). Read [SPEC.md](../SPEC.md) first: it is the
 source of truth. This page says what is finished, what is owed, and how to work on this machine.
 
 ## 1. Status at a glance
@@ -15,7 +16,7 @@ source of truth. This page says what is finished, what is owed, and how to work 
 | 6 Kobo ingestion | Done | v0.6.0 |
 | 7 Dashboard | Done, then rebuilt to follow the wireframes | v0.7.0, v0.8.0 |
 | 8 Export and data protection | Done ([ADR 0017](adr/0017-lakehouse-export-and-exit-flow.md)) | v0.9.0 |
-| 9 Deployment and operations | **Next** | — |
+| 9 Deployment and operations | **Part 1 done** (no cloud accounts needed; [ADR 0018](adr/0018-deployment-paths.md)); part 2 blocked on accounts | — |
 
 `make check` at v0.9.0: lock check, ruff, mypy, no missing migrations, 2,004 tests passing, 97% coverage of
 `apps/` (export 99%, Kobo services 95%).
@@ -25,7 +26,7 @@ source of truth. This page says what is finished, what is owed, and how to work 
 - **Apps:** `core` (programmes, areas, users, roles, permissions, suppression, masking, demo seed),
   `participants`, `livelihoods`, `monitoring` (graduation engine), `integrations/kobo`,
   `integrations/export`, `api`, `dashboard`. Everything is on `main`; tags `v0.1.0`–`v0.9.0`. The
-  repo has no remote yet.
+  repo is on GitHub: <https://github.com/joelnyongesa/graduation-mis>.
 - **Dashboard** follows the wireframes canvas: desktop, tablet, phone and
   dark. [ADR 0016](adr/0016-dashboard-follows-the-wireframes.md) lists where it deliberately differs.
   Views are one module per area in `apps/dashboard/views/`; all styling is `static/css/app.css` plus
@@ -57,18 +58,35 @@ Built on `feat/phase-8-export` (branched from `feat/design-implementation`), one
 - Audit entries for visit notes written before v0.9.0 still hold note text (synthetic data; a real
   deployment would need a clean-up).
 
-## 4. Phase 9 — what it needs
+## 4. Phase 9 — deployment and operations
 
-Deploy workflow (Workload Identity Federation, Artifact Registry, migrate job, Cloud Run service,
-health smoke test and automatic rollback), Cloud Run Jobs + Cloud Scheduler for the nightly
-`export_lakehouse` and `purge_rejected_submissions`, Neon database, Secret Manager (including
-`EXPORT_PSEUDONYM_SECRET`, at least 32 characters), `docs/DEPLOYMENT.md` (Compose on a VM and Cloud
-Run), `docs/RUNBOOK.md` with a rollback tested once (record the date).
+### Part 1 — done 3 December 2026 (branch `feat/phase-9-deploy`)
 
-**Needs Joel:** a GCP project and billing, a Neon account, a GitHub remote (the repo has none yet),
-the public demo URL, and the 2-minute demo video. **Can be done before those exist:** the deploy
-workflow file, Compose-on-a-VM deployment (testable locally), `DEPLOYMENT.md`, `RUNBOOK.md`, and the
-production settings review. Mark anything untested against real GCP as such.
+- **VM path, tested on this workstation:** `deploy/compose/` holds `docker-compose.prod.yml` (Caddy →
+  gunicorn app → Postgres, one-shot `migrate`), `caddy/Caddyfile`, `.env.example`, `crontab.example`,
+  `backup.sh`, `restore.sh`, `upgrade.sh`. Rehearsed: HTTPS with `tls internal` on
+  `https://localhost:8443`, sign-in, seed, export, purge, `check --deploy` (only the two deliberate HSTS
+  warnings), restore after dropping the schema, and upgrade/rollback including a failing migration and
+  an unhealthy app. Dates are recorded in [RUNBOOK.md](RUNBOOK.md#tested-procedures).
+- **Found by the rehearsal:** a plain `up -d` with a new `APP_VERSION` removes the old app container
+  before `migrate` runs, so a failed migration took the site down. `upgrade.sh` migrates with a
+  one-off container first. `/healthz` stays `ok` when tables are missing (it runs `SELECT 1`), which the
+  runbook warns about.
+- **Cloud Run path, written but UNTESTED:** `.github/workflows/deploy.yml` (passes actionlint) and the
+  one-time `gcloud` setup in [DEPLOYMENT.md](DEPLOYMENT.md#path-2-google-cloud-run).
+- **Docs:** `DEPLOYMENT.md`, `RUNBOOK.md`, ADR 0018, CONFIGURATION.md (VM variables; `SENTRY_DSN`
+  reserved, unused), a test that every `.env.example` variable is documented.
+- Local test stack still exists as Compose project `graduation-mis-prod` (volumes hold seeded synthetic
+  data; `deploy/compose/.env` is git-ignored). Remove with
+  `docker compose -f deploy/compose/docker-compose.prod.yml down -v`.
+
+### Part 2 — needs Joel first
+
+A GCP project with billing and a Neon account, then: run DEPLOYMENT.md path 2 once, push
+a tag, fix what breaks, deliberately fail a smoke test to prove the Cloud Run rollback, record the date
+in RUNBOOK.md and DEPLOYMENT.md, list the demo logins in README, record the 2-minute demo video.
+Open questions to settle on the real project: Neon cold-start time vs the smoke test's ~1 minute, and
+the pooled vs direct Neon connection string (`TODO(verify)` in DEPLOYMENT.md).
 
 ## 5. Open items (not tied to a phase)
 
@@ -121,5 +139,7 @@ production settings review. Mark anything untested against real GCP as such.
 
 ## 8. Prompt for the next session
 
-> Read SPEC.md and docs/HANDOVER.md, then start Phase 9 (deployment and operations) from §4 of the
-> handover.
+> Read SPEC.md and docs/HANDOVER.md, then do Phase 9 part 2 from §4 of the handover. I now have
+> <GCP project ID, region, Neon connection details, GitHub repository URL>. Walk me through
+> DEPLOYMENT.md path 2 step by step, fix whatever is wrong in it or in deploy.yml as we go, prove the
+> Cloud Run rollback once, and record the dates.

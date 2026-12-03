@@ -9,6 +9,11 @@ venv/
 **/*.pyc
 .env
 .env.*
+**/.env
+**/.env.*
+# Deployment files run on the host, not in the image; deploy/compose/.env holds production secrets.
+deploy/
+backups/
 staticfiles/
 exports/
 media/

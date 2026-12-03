@@ -80,6 +80,10 @@ RUN DJANGO_SECRET_KEY=build-only-not-secret \
     DATABASE_URL=sqlite:///:memory: \
     python manage.py collectstatic --noinput
 
+# Export target for EXPORT_URI=file:///app/exports. Created here, owned by "app", so a Docker
+# volume mounted on it starts with that owner and the export can write to it.
+RUN mkdir -p /app/exports
+
 EXPOSE 8000
 
 # No HEALTHCHECK: production ALLOWED_HOSTS may not include localhost, and Cloud Run uses its own probes.

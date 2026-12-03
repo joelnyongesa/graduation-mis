@@ -51,9 +51,26 @@ On Windows PowerShell: `$env:DJANGO_SETTINGS_MODULE = "config.settings.productio
 | `API_THROTTLE_RATE` | No | `120/min` | API | Phase 5 | Rate limit per API key (or per signed-in user), for example `120/min` or `5000/hour`. Counted per server process (ADR 0013). |
 | `EXPORT_URI` | Yes (when exporting) | — | Lakehouse export | Phase 8 | Where `export_lakehouse` writes Parquet files: `file:///app/exports` (Compose: the git-ignored `./exports` folder) or `gs://bucket/prefix`. Empty: the command refuses to run. |
 | `EXPORT_PSEUDONYM_SECRET` | Yes (when exporting) | — | Lakehouse export | Phase 8 | HMAC secret for the pseudonymous `participant_key`, at least 32 characters (shorter: the command refuses to run). Keep it stable: changing it changes every key. Generate with `python -c "import secrets; print(secrets.token_urlsafe(48))"`. |
-| `SENTRY_DSN` | No | Empty (disabled) | Error monitoring | Phase 9 (not used yet) | Optional error-reporting endpoint. |
+| `SENTRY_DSN` | No | Empty | Nothing yet | Reserved (SPEC.md §13) | **Not read by the app.** Using it needs the `sentry-sdk` library, which is not installed. Errors go to the logs (Cloud Logging on Cloud Run, `docker compose logs` on a VM). |
 | `DEMO_MODE` | No | `False` | `seed_demo`, login page | Phase 2 (`seed_demo`); login page Phase 7 | When `True`, `seed_demo` gives the demo accounts (one per role) a usable password; when `False` they are created without one and cannot sign in. From Phase 7 the login page also shows demo buttons. See [ADR 0007](adr/0007-demo-mode.md). Never enable on a real deployment. |
 | `DEMO_USER_PASSWORD` | Yes (when `DEMO_MODE=True`) | — | `seed_demo` | Phase 2 | Password given to the demo accounts. Must pass Django's password validators, or `seed_demo` stops with an error. |
+
+### VM deployment only (`deploy/compose/.env`)
+
+Read by `deploy/compose/docker-compose.prod.yml`, not by Django. The production file also holds the
+Django variables above. See [DEPLOYMENT.md](DEPLOYMENT.md), path 1.
+
+| Variable | Required | Default | Purpose |
+|---|---|---|---|
+| `APP_VERSION` | Yes | — | Image tag to run (`graduation-mis:<APP_VERSION>`). Changed by `deploy/compose/upgrade.sh`. |
+| `POSTGRES_PASSWORD` | Yes | — | Password of the Compose database. Letters and digits only: it is placed inside `DATABASE_URL`, which the Compose file builds. |
+| `SITE_ADDRESS` | Yes | — | Host name Caddy serves, without scheme or port, e.g. `mis.example.org`. |
+| `CADDY_TLS` | No | Empty (Let's Encrypt) | `tls internal` for Caddy's own certificate authority (intranet or local test), or `tls <cert> <key>` for the organisation's certificate. |
+| `HTTP_PORT` | No | `80` | Host port for HTTP (redirects to HTTPS, and Let's Encrypt checks). |
+| `HTTPS_PORT` | No | `443` | Host port for HTTPS. |
+
+The Cloud Run path sets the Django variables on the service and jobs instead; secrets come from Secret
+Manager (DEPLOYMENT.md, path 2).
 
 ### Production-only behaviour (not configurable by variables)
 

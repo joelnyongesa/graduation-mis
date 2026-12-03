@@ -7,6 +7,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-03
+
+Phase 9, part 1 — deployment and operations without cloud accounts (ADR 0018).
+
+### Added
+
+- Production deployment on a single VM with Docker Compose (`deploy/compose/`): Caddy for HTTPS
+  (Let's Encrypt or an internal CA), a one-shot `migrate` service, an app health check, a crontab for
+  the nightly export, rejected-submission purge and database backup, and `backup.sh`, `restore.sh` and
+  `upgrade.sh`. `upgrade.sh` migrates with the new image while the old one serves, and switches back
+  if the new app is not healthy. Tested on a workstation on 3 December 2026, including a rollback and a
+  database restore.
+- `.github/workflows/deploy.yml`: release tags deploy to Google Cloud Run (Workload Identity
+  Federation, Artifact Registry, migrate job, smoke test of `/healthz`, automatic traffic rollback).
+  **Not yet run against a real GCP project.**
+- `docs/DEPLOYMENT.md` (both paths) and `docs/RUNBOOK.md` (incidents, escalation, rollback, restore,
+  support tasks).
+- A test that every variable in the `.env.example` files is documented in `docs/CONFIGURATION.md`.
+
+### Changed
+
+- The image has an `/app/exports` folder owned by the app user, so an export volume is writable.
+- `ci.yml` can be called by the deploy workflow.
+- `deploy/` and nested `.env` files are kept out of the image build context.
+- `SENTRY_DSN` is documented as reserved and unused (no error-reporting library is installed).
+
 ## [0.9.0] - 2026-12-03
 
 Phase 8 — Export and data protection (ADR 0017).
@@ -267,7 +293,14 @@ Phase 1 — Foundation.
 - Documentation: `README.md`, `docs/ARCHITECTURE.md`, `docs/CONFIGURATION.md`, ADRs 0001–0007, pull request
   template.
 
-<!-- TODO: replace OWNER with the GitHub account once the repository is published. -->
-[Unreleased]: https://github.com/OWNER/graduation-mis/compare/v0.2.0...HEAD
-[0.2.0]: https://github.com/OWNER/graduation-mis/compare/v0.1.0...v0.2.0
-[0.1.0]: https://github.com/OWNER/graduation-mis/releases/tag/v0.1.0
+[Unreleased]: https://github.com/joelnyongesa/graduation-mis/compare/v0.10.0...HEAD
+[0.10.0]: https://github.com/joelnyongesa/graduation-mis/compare/v0.9.0...v0.10.0
+[0.9.0]: https://github.com/joelnyongesa/graduation-mis/compare/v0.8.0...v0.9.0
+[0.8.0]: https://github.com/joelnyongesa/graduation-mis/compare/v0.7.0...v0.8.0
+[0.7.0]: https://github.com/joelnyongesa/graduation-mis/compare/v0.6.0...v0.7.0
+[0.6.0]: https://github.com/joelnyongesa/graduation-mis/compare/v0.5.0...v0.6.0
+[0.5.0]: https://github.com/joelnyongesa/graduation-mis/compare/v0.4.0...v0.5.0
+[0.4.0]: https://github.com/joelnyongesa/graduation-mis/compare/v0.3.0...v0.4.0
+[0.3.0]: https://github.com/joelnyongesa/graduation-mis/compare/v0.2.0...v0.3.0
+[0.2.0]: https://github.com/joelnyongesa/graduation-mis/compare/v0.1.0...v0.2.0
+[0.1.0]: https://github.com/joelnyongesa/graduation-mis/releases/tag/v0.1.0

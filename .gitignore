@@ -17,6 +17,8 @@ venv/
 # Generated files and local data
 staticfiles/
 exports/
+# Database backups made by deploy/compose/backup.sh
+backups/
 media/
 
 # Test, coverage and tool caches

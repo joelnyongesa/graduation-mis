@@ -6,6 +6,8 @@ on:
   push:
     branches: ["**"]
   pull_request:
+  # deploy.yml calls this workflow first, so a release tag is deployed only if every check passes on it.
+  workflow_call:
 
 permissions:
   contents: read

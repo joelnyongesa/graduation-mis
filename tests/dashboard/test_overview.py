@@ -222,11 +222,16 @@ def test_nothing_to_do_says_so(world):
 
 
 def test_government_viewer_sees_suppressed_aggregates(world):
+    # A name Faker never generates: a random one can equal the signed-in viewer's own name,
+    # which the page header shows.
+    world.a.participant.first_name = "Unmistakable-Participant-Name"
+    world.a.participant.save()
+
     body = world.client(VIEWER).get(url("aggregates", world)).content.decode()
 
     assert "You are viewing aggregate figures only." in body
     assert "&lt;5" in body
-    assert world.a.participant.first_name not in body
+    assert "Unmistakable-Participant-Name" not in body
 
 
 def test_government_viewer_money_is_hidden_for_a_tiny_scope(world):

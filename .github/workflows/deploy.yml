@@ -1,0 +1,140 @@
+# Deploy a release to Google Cloud Run (docs/DEPLOYMENT.md, path 2; SPEC.md §15).
+#
+# UNTESTED AGAINST REAL GCP (as of 3 December 2026): there is no GCP project yet.
+# The file has passed actionlint only. Run it once against a real project before relying on it, then
+# remove this notice and record the date in docs/DEPLOYMENT.md.
+#
+# Trigger: pushing a tag such as v0.10.0. Order: CI checks → build and push the image → migrate job
+# → deploy the service → smoke test /healthz → point the scheduled jobs at the new image.
+# If the smoke test fails, traffic goes back to the revision that served before, and the run fails.
+#
+# One-time setup (docs/DEPLOYMENT.md) creates everything this file expects, and these GitHub
+# repository variables (Settings → Secrets and variables → Actions → Variables; none is a secret):
+#   GCP_PROJECT_ID        e.g. graduation-mis-demo
+#   GCP_REGION            e.g. europe-west1
+#   GCP_WIF_PROVIDER      projects/<number>/locations/global/workloadIdentityPools/github/providers/github
+#   GCP_DEPLOY_SA         deployer@<project>.iam.gserviceaccount.com
+#   ARTIFACT_REPOSITORY   e.g. graduation-mis
+#   CLOUD_RUN_SERVICE     e.g. graduation-mis
+name: Deploy
+
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: read
+
+# Never run two deploys at once, and never cancel one half-way (a migration may be running).
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  deploy:
+    needs: ci
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    # A GitHub environment, so reviewers can be required before production deploys (optional).
+    environment: production
+    permissions:
+      contents: read
+      id-token: write # Workload Identity Federation: GitHub's OIDC token, exchanged for GCP credentials.
+    env:
+      REGION: ${{ vars.GCP_REGION }}
+      SERVICE: ${{ vars.CLOUD_RUN_SERVICE }}
+      IMAGE: ${{ vars.GCP_REGION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/${{ vars.ARTIFACT_REPOSITORY }}/graduation-mis
+    steps:
+      - uses: actions/checkout@v4
+
+      # No JSON service-account key anywhere: GitHub proves who it is with a short-lived OIDC token.
+      - uses: google-github-actions/auth@v2
+        with:
+          project_id: ${{ vars.GCP_PROJECT_ID }}
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SA }}
+
+      - uses: google-github-actions/setup-gcloud@v2
+
+      - name: Let Docker push to Artifact Registry
+        run: gcloud auth configure-docker "${REGION}-docker.pkg.dev" --quiet
+
+      - name: Work out the version
+        id: version
+        # Tag v1.2.3 → image tag 1.2.3. The git SHA is the second tag and is what /healthz reports.
+        run: echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build and push the image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          build-args: GIT_SHA=${{ github.sha }}
+          tags: |
+            ${{ env.IMAGE }}:${{ steps.version.outputs.version }}
+            ${{ env.IMAGE }}:${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Remember the revision serving now
+        id: previous
+        # Empty on the very first deploy; then there is nothing to roll back to.
+        run: |
+          previous="$(gcloud run services describe "$SERVICE" --region "$REGION" \
+            --format='value(status.latestReadyRevisionName)' 2>/dev/null || true)"
+          echo "Serving before this deploy: ${previous:-none}"
+          echo "revision=${previous}" >> "$GITHUB_OUTPUT"
+
+      # Migrations run before the new code serves traffic. They must be backward compatible
+      # (expand → migrate → contract, SPEC.md §15) because the old revision keeps serving meanwhile
+      # and may be rolled back to. If this step fails, the workflow stops; nothing else changed.
+      - name: Run migrations (Cloud Run job "migrate")
+        run: |
+          gcloud run jobs update migrate --region "$REGION" --image "${IMAGE}:${GITHUB_SHA}" --quiet
+          gcloud run jobs execute migrate --region "$REGION" --wait
+
+      - name: Deploy the service
+        id: deploy
+        # --image only: environment variables and secrets set at one-time setup are kept.
+        # update-traffic --to-latest: after a rollback traffic is pinned to one revision, and a plain
+        # deploy would leave it there.
+        run: |
+          gcloud run deploy "$SERVICE" --region "$REGION" --image "${IMAGE}:${GITHUB_SHA}" --quiet
+          gcloud run services update-traffic "$SERVICE" --region "$REGION" --to-latest --quiet
+
+      - name: Smoke test /healthz
+        # Passes when /healthz answers 200 with db "ok" and this commit's SHA as version.
+        run: |
+          url="$(gcloud run services describe "$SERVICE" --region "$REGION" --format='value(status.url)')"
+          for attempt in 1 2 3 4 5 6 7 8 9 10; do
+            body="$(curl -fsS --max-time 10 "${url}/healthz" || true)"
+            echo "Attempt ${attempt}: ${body}"
+            if [ "$(echo "$body" | jq -r '.status + " " + .db + " " + .version' 2>/dev/null)" = "ok ok ${GITHUB_SHA}" ]; then
+              echo "Smoke test passed."
+              exit 0
+            fi
+            sleep 6
+          done
+          echo "::error::Smoke test failed: /healthz did not report ok with version ${GITHUB_SHA}."
+          exit 1
+
+      - name: Roll back traffic to the previous revision
+        if: failure() && steps.deploy.conclusion == 'success' && steps.previous.outputs.revision != ''
+        env:
+          PREVIOUS: ${{ steps.previous.outputs.revision }}
+        run: |
+          gcloud run services update-traffic "$SERVICE" --region "$REGION" \
+            --to-revisions "${PREVIOUS}=100" --quiet
+          echo "::error::Rolled back: all traffic is on ${PREVIOUS}. The new revision stays deployed with no traffic."
+
+      # Only after the smoke test, so a rolled-back release never runs the nightly jobs.
+      - name: Point the scheduled jobs at the new image
+        run: |
+          for job in export-lakehouse purge-rejected; do
+            gcloud run jobs update "$job" --region "$REGION" --image "${IMAGE}:${GITHUB_SHA}" --quiet
+          done

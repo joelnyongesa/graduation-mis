@@ -26,7 +26,7 @@ source of truth. This page says what is finished, what is owed, and how to work 
 - **Apps:** `core` (programmes, areas, users, roles, permissions, suppression, masking, demo seed),
   `participants`, `livelihoods`, `monitoring` (graduation engine), `integrations/kobo`,
   `integrations/export`, `api`, `dashboard`. Everything is on `main`; tags `v0.1.0`–`v0.9.0`. The
-  repo has no remote yet.
+  repo is on GitHub: <https://github.com/joelnyongesa/graduation-mis>.
 - **Dashboard** follows the wireframes canvas: desktop, tablet, phone and
   dark. [ADR 0016](adr/0016-dashboard-follows-the-wireframes.md) lists where it deliberately differs.
   Views are one module per area in `apps/dashboard/views/`; all styling is `static/css/app.css` plus
@@ -82,7 +82,7 @@ Built on `feat/phase-8-export` (branched from `feat/design-implementation`), one
 
 ### Part 2 — needs Joel first
 
-A GCP project with billing, a Neon account, a GitHub remote, then: run DEPLOYMENT.md path 2 once, push
+A GCP project with billing and a Neon account, then: run DEPLOYMENT.md path 2 once, push
 a tag, fix what breaks, deliberately fail a smoke test to prove the Cloud Run rollback, record the date
 in RUNBOOK.md and DEPLOYMENT.md, list the demo logins in README, record the 2-minute demo video.
 Open questions to settle on the real project: Neon cold-start time vs the smoke test's ~1 minute, and

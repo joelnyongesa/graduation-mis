@@ -212,7 +212,7 @@ a problem to fix.
 
 ## Path 2: Google Cloud Run
 
-> **UNTESTED AGAINST REAL GCP (as of 3 December 2026).** No GCP project, Neon database or GitHub remote
+> **UNTESTED AGAINST REAL GCP (as of 3 December 2026).** No GCP project or Neon database
 > exists yet. The workflow has passed `actionlint` only, and the commands below have not been run. Run
 > through this section once against a real project, fix what is wrong, then replace this notice with the
 > date it was tested.
@@ -243,14 +243,29 @@ Pushing a tag `vX.Y.Z` runs [`.github/workflows/deploy.yml`](../.github/workflow
 
 ### 2.2 One-time setup
 
-Run these in Cloud Shell or with the `gcloud` CLI, signed in as a project owner. Set the names once:
+Run these in Cloud Shell or with the `gcloud` CLI, signed in as a project owner.
+
+**Region.** The app and the database must be close to each other, because one page runs many queries
+and each one is a round trip. Neon has no African region; its nearest is Frankfurt. So the app runs in
+`europe-west1` (Belgium: one of Google's cheapest pricing tiers, a few milliseconds from Frankfurt) and
+Neon in AWS `eu-central-1` (Frankfurt). Users in East and West Africa then see roughly 150 ms of
+network delay per page.
+
+Set these variables first. **Cloud Shell forgets them when it disconnects: paste this block again
+after any reconnect before continuing.**
 
 ```sh
-PROJECT_ID=graduation-mis-demo          # your project
-REGION=europe-west1                     # TODO(verify): choose a region close to the Neon database
-GITHUB_REPO=<owner>/<repo>              # e.g. joel-example/graduation-mis
+PROJECT_ID="paste-your-project-id"   # replace with the project ID shown on the Cloud Console dashboard
+REGION=europe-west1
+GITHUB_REPO=joelnyongesa/graduation-mis
 gcloud config set project "$PROJECT_ID"
 PROJECT_NUMBER="$(gcloud projects describe "$PROJECT_ID" --format='value(projectNumber)')"
+RUN_SA="graduation-mis-run@${PROJECT_ID}.iam.gserviceaccount.com"
+DEPLOY_SA="deployer@${PROJECT_ID}.iam.gserviceaccount.com"
+SCHED_SA="scheduler@${PROJECT_ID}.iam.gserviceaccount.com"
+EXPORT_BUCKET="${PROJECT_ID}-lakehouse"
+SECRETS="DJANGO_SECRET_KEY=django-secret-key:latest,DATABASE_URL=database-url:latest,EXPORT_PSEUDONYM_SECRET=export-pseudonym-secret:latest,EMAIL_URL=email-url:latest,DEMO_USER_PASSWORD=demo-user-password:latest"
+PLACEHOLDER=us-docker.pkg.dev/cloudrun/container/hello
 ```
 
 **APIs and the image registry**
@@ -271,9 +286,6 @@ gcloud artifacts repositories create graduation-mis --repository-format=docker -
 
 ```sh
 for sa in graduation-mis-run deployer scheduler; do gcloud iam service-accounts create "$sa"; done
-RUN_SA="graduation-mis-run@${PROJECT_ID}.iam.gserviceaccount.com"
-DEPLOY_SA="deployer@${PROJECT_ID}.iam.gserviceaccount.com"
-SCHED_SA="scheduler@${PROJECT_ID}.iam.gserviceaccount.com"
 
 gcloud projects add-iam-policy-binding "$PROJECT_ID" --member="serviceAccount:$DEPLOY_SA" --role=roles/run.admin
 gcloud projects add-iam-policy-binding "$PROJECT_ID" --member="serviceAccount:$DEPLOY_SA" --role=roles/artifactregistry.writer
@@ -295,22 +307,35 @@ gcloud iam service-accounts add-iam-policy-binding "$DEPLOY_SA" --role=roles/iam
 
 **Neon database**
 
-Create a Neon project (PostgreSQL 16) in the region closest to `$REGION`, and copy its connection
-string. Use the **direct** (not the pooled) string, with `?sslmode=require` at the end. TODO(verify): the
-pooled string goes through PgBouncer in transaction mode, which needs
+At <https://neon.tech>, sign up (free plan), then **New project**: Postgres version **16**, region
+**AWS Europe Central 1 (Frankfurt)**. On the project dashboard, click **Connect**, turn **Connection
+pooling off**, and copy the connection string. It looks like
+`postgresql://<user>:<password>@ep-<name>.eu-central-1.aws.neon.tech/neondb?sslmode=require…`
+(the host must **not** contain `-pooler`). This is the value of the `database-url` secret below.
+
+Why not the pooled string: it goes through PgBouncer in transaction mode, which needs
 `DISABLE_SERVER_SIDE_CURSORS = True` in Django; the app does not set it.
 
 **Export bucket**
 
 ```sh
-EXPORT_BUCKET="${PROJECT_ID}-lakehouse"
 gcloud storage buckets create "gs://${EXPORT_BUCKET}" --location="$REGION" \
   --uniform-bucket-level-access --public-access-prevention
 gcloud storage buckets add-iam-policy-binding "gs://${EXPORT_BUCKET}" \
   --member="serviceAccount:$RUN_SA" --role=roles/storage.objectAdmin
 ```
 
-**Secrets** (type each value when prompted; nothing lands in shell history)
+**Secrets** (type or paste each value when prompted; nothing lands in shell history)
+
+| Secret | Value |
+|---|---|
+| `django-secret-key` | Output of `python3 -c "import secrets; print(secrets.token_urlsafe(50))"` |
+| `database-url` | The Neon connection string from above |
+| `export-pseudonym-secret` | Output of `python3 -c "import secrets; print(secrets.token_urlsafe(48))"` (a new run, not the same value). Never change it afterwards |
+| `email-url` | `consolemail://` (no email server: password-reset links go to the logs) |
+| `demo-user-password` | A password for all demo accounts, at least 12 characters, letters and digits, not a common word, e.g. the output of `python3 -c "import secrets; print(secrets.token_urlsafe(12))"`. It is shown to visitors in the README, so never reuse it |
+
+Generate the three random values first and keep them in a text editor until the loop has finished.
 
 ```sh
 for name in django-secret-key database-url export-pseudonym-secret email-url demo-user-password; do
@@ -320,17 +345,17 @@ for name in django-secret-key database-url export-pseudonym-secret email-url dem
 done
 ```
 
-`export-pseudonym-secret` must be at least 32 characters and must never change afterwards.
-
 **Service and jobs**, created once with Google's sample image as a placeholder; the first release
 replaces it. Settings and secrets set here are kept by every later deploy.
 
-```sh
-SECRETS="DJANGO_SECRET_KEY=django-secret-key:latest,DATABASE_URL=database-url:latest,EXPORT_PSEUDONYM_SECRET=export-pseudonym-secret:latest,EMAIL_URL=email-url:latest,DEMO_USER_PASSWORD=demo-user-password:latest"
-PLACEHOLDER=us-docker.pkg.dev/cloudrun/container/hello
+`--min-instances=0` scales to zero when idle (no cost, but the first visit after a quiet period waits a
+few seconds while the container and Neon wake up); `--cpu-boost` shortens that wait;
+`--max-instances=1` caps the cost if the site gets unexpected traffic.
 
+```sh
 gcloud run deploy graduation-mis --region="$REGION" --image="$PLACEHOLDER" --service-account="$RUN_SA" \
-  --allow-unauthenticated --min-instances=0 --max-instances=2 --memory=512Mi --set-secrets="$SECRETS"
+  --allow-unauthenticated --min-instances=0 --max-instances=1 --cpu-boost --memory=512Mi \
+  --set-secrets="$SECRETS"
 
 SERVICE_HOST="$(gcloud run services describe graduation-mis --region="$REGION" --format='value(status.url)' | sed 's#https://##')"
 # ^@^ makes "@" the separator, so values may contain commas.
@@ -339,13 +364,14 @@ gcloud run services update graduation-mis --region="$REGION" --set-env-vars="$EN
 
 for job in "migrate:migrate,--noinput" "export-lakehouse:export_lakehouse" "purge-rejected:purge_rejected_submissions" "seed-demo:seed_demo"; do
   gcloud run jobs create "${job%%:*}" --region="$REGION" --image="$PLACEHOLDER" --service-account="$RUN_SA" \
-    --set-secrets="$SECRETS" --set-env-vars="$ENV_VARS" --max-retries=0 --task-timeout=30m \
+    --set-secrets="$SECRETS" --set-env-vars="$ENV_VARS" --max-retries=0 --task-timeout=60m \
     --command=python --args="manage.py,${job#*:}"
 done
 ```
 
 `DEMO_MODE=True` is for the public demo only. `seed-demo` is not updated by the workflow; update its
-image and run it by hand once after the first release (see 2.4).
+image and run it by hand once after the first release (see 2.4). If you reconnected Cloud Shell, set
+`SERVICE_HOST` and `ENV_VARS` again (the two lines above) before using them.
 
 **Cloud Scheduler**
 
@@ -375,8 +401,14 @@ Settings → Secrets and variables → Actions → **Variables** (none of these 
 
 ### 2.3 Release
 
+On your machine, after the release's changes are merged into `main` (the example is release 0.10.0;
+the tag must match the version heading in `CHANGELOG.md`):
+
 ```sh
-git tag -a v0.10.0 -m "…" && git push origin v0.10.0
+git switch main
+git pull
+git tag -a v0.10.0 -m "v0.10.0"
+git push origin v0.10.0
 ```
 
 Watch the **Deploy** workflow in GitHub Actions. When it is green, `/healthz` on the service URL shows the
@@ -385,12 +417,27 @@ tag's commit SHA.
 ### 2.4 First release only: demo data
 
 ```sh
-IMAGE="${REGION}-docker.pkg.dev/${PROJECT_ID}/graduation-mis/graduation-mis:<git SHA of the release>"
+IMAGE="${REGION}-docker.pkg.dev/${PROJECT_ID}/graduation-mis/graduation-mis:0.10.0"   # the version you released
 gcloud run jobs update seed-demo --region="$REGION" --image="$IMAGE"
 gcloud run jobs execute seed-demo --region="$REGION" --wait
 ```
 
-### 2.5 Known open points
+Locally the seed takes about 2.5 minutes; against a remote database every query is a network round trip,
+so expect much longer (the job allows 60 minutes).
+
+### 2.5 Cost, and shutting down
+
+Expected cost for a low-traffic demo: close to zero. Cloud Run scales to zero and its monthly free tier
+covers demo traffic; Neon's free plan covers the database; Secret Manager (5 secrets) and Cloud Scheduler
+(2 jobs) are within their free allowances; Artifact Registry and the export bucket cost cents.
+TODO(verify): check the current free tiers on Google's and Neon's pricing pages.
+
+- Before anything else, create a budget alert: Cloud Console → **Billing** → **Budgets & alerts** →
+  **Create budget**, amount **5 USD**, alerts at 50%, 90% and 100%.
+- To stop every charge: Cloud Console → **IAM & Admin** → **Settings** → **Shut down** (the project is
+  deleted after 30 days), and in Neon: **Project settings** → **Delete project**.
+
+### 2.6 Known open points
 
 - Cold start: Neon suspends when idle and Cloud Run scales to zero, so the first request after a quiet
   period is slow. TODO(verify): measure it; the smoke test allows about a minute.

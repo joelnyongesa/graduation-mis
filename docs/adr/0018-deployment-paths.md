@@ -3,7 +3,7 @@
 ## Status
 
 Accepted — 2026-12-03. The Compose path was tested on a workstation on 3 December 2026. The Cloud Run
-path is written but **untested against real GCP** (no project, Neon account or GitHub remote yet).
+path is written but **untested against real GCP** (no GCP project or Neon account yet).
 
 ## Context
 

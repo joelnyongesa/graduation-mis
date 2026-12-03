@@ -1,6 +1,6 @@
 # Deploy a release to Google Cloud Run (docs/DEPLOYMENT.md, path 2; SPEC.md §15).
 #
-# UNTESTED AGAINST REAL GCP (as of 3 December 2026): there is no GCP project or GitHub remote yet.
+# UNTESTED AGAINST REAL GCP (as of 3 December 2026): there is no GCP project yet.
 # The file has passed actionlint only. Run it once against a real project before relying on it, then
 # remove this notice and record the date in docs/DEPLOYMENT.md.
 #

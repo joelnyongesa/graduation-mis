@@ -227,7 +227,7 @@ Pushing a tag `vX.Y.Z` runs [`.github/workflows/deploy.yml`](../.github/workflow
 4. Record the revision serving now.
 5. Run the `migrate` Cloud Run job with the new image. If it fails, stop: nothing else changed.
 6. Deploy the service with the new image; send all traffic to the latest revision.
-7. Smoke test: `/healthz` must return `ok`, `db: ok` and the new git SHA within a minute.
+7. Smoke test: `/health` (the same check as `/healthz`; see below) must return `ok`, `db: ok` and the new git SHA within a minute.
    **If not, all traffic goes back to the recorded revision** and the workflow fails.
 8. Point the `export-lakehouse` and `purge-rejected` jobs at the new image.
 
@@ -415,7 +415,7 @@ git tag -a v0.10.0 -m "v0.10.0"
 git push origin v0.10.0
 ```
 
-Watch the **Deploy** workflow in GitHub Actions. When it is green, `/healthz` on the service URL shows the
+Watch the **Deploy** workflow in GitHub Actions. When it is green, `/health` on the service URL shows the
 tag's commit SHA.
 
 ### 2.4 First release only: demo data
@@ -442,6 +442,10 @@ TODO(verify): check the current free tiers on Google's and Neon's pricing pages.
   deleted after 30 days), and in Neon: **Project settings** → **Delete project**.
 
 ### 2.6 Known open points
+
+- **Use `/health` on Cloud Run, not `/healthz`.** Cloud Run reserves some URL paths ending in `z` and
+  answers them itself with a 404, so `/healthz` never reaches the app there. `/health` runs the same check.
+  Found by the first real deploy (3 December 2026), which failed its smoke test and rolled back as designed.
 
 - Cold start: Neon suspends when idle and Cloud Run scales to zero, so the first request after a quiet
   period is slow. TODO(verify): measure it; the smoke test allows about a minute.

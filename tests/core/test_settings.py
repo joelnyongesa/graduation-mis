@@ -16,7 +16,8 @@ SCRIPT = (
     "print(json.dumps({'debug': s.DEBUG, 'ssl': s.SECURE_SSL_REDIRECT,"
     " 'secure_cookies': s.SESSION_COOKIE_SECURE and s.CSRF_COOKIE_SECURE,"
     " 'hsts': s.SECURE_HSTS_SECONDS, 'hosts': s.ALLOWED_HOSTS,"
-    " 'formatter': s.LOGGING['handlers']['console']['formatter']}))"
+    " 'formatter': s.LOGGING['handlers']['console']['formatter'],"
+    " 'redirect_exempt': s.SECURE_REDIRECT_EXEMPT}))"
 )
 
 REQUIRED = {
@@ -43,6 +44,8 @@ def test_production_settings_are_secure_by_default():
     assert '"secure_cookies": true' in result.stdout
     assert '"hosts": ["mis.example.org"]' in result.stdout
     assert '"formatter": "json"' in result.stdout
+    # Platform probes call over plain HTTP; both health paths must answer without a redirect.
+    assert '"redirect_exempt": ["^healthz$", "^health$"]' in result.stdout
 
 
 @pytest.mark.parametrize("missing", sorted(REQUIRED))

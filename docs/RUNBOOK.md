@@ -56,6 +56,9 @@ $C logs --tail 50 proxy                      # certificate and connection proble
 df -h / && docker system df                  # disk
 ```
 
+On Cloud Run use `/health` instead of `/healthz` (same response): Cloud Run answers `/healthz` itself
+with a 404.
+
 `/healthz` runs `SELECT 1`. It proves the app is up and the database answers, **not** that the tables
 exist: after a bad restore it can say `ok` while every page fails.
 

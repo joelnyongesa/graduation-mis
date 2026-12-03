@@ -76,7 +76,7 @@ Manager (DEPLOYMENT.md, path 2).
 
 `config.settings.production` always enables:
 
-- `SECURE_SSL_REDIRECT` (HTTP → HTTPS), except `/healthz`, so platform probes work.
+- `SECURE_SSL_REDIRECT` (HTTP → HTTPS), except `/healthz` and `/health`, so platform probes work.
 - `SESSION_COOKIE_SECURE` and `CSRF_COOKIE_SECURE`.
 - HSTS for 30 days, without subdomains and without preload. Increase only once HTTPS is stable on the
   domain.

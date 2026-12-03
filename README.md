@@ -10,10 +10,26 @@ configuration.
 > **Disclaimer.** This is an independent portfolio project. It is not affiliated with, endorsed by or branded
 > as any real organisation. It uses **synthetic (fake) data only**. Do not load real personal data into it.
 
-**Status:** v0.8.0 — Phases 1–7 done. Programmes, geography, participants and consent, permissions,
-livelihoods, monitoring with the graduation engine, a read-only REST API, Kobo/ODK ingestion and a web
-dashboard that follows the wireframes (desktop, phone, dark). Next: Phase 8 (export and data protection),
-then Phase 9 (deployment). See [docs/HANDOVER.md](docs/HANDOVER.md) and [CHANGELOG.md](CHANGELOG.md).
+**Status:** v0.10.2 — Phases 1–8 done and deployed to Google Cloud Run (Phase 9). Programmes, geography,
+participants and consent, permissions, livelihoods, monitoring with the graduation engine, a read-only REST
+API, Kobo/ODK ingestion, a web dashboard that follows the wireframes (desktop, phone, dark), and a
+pseudonymised lakehouse export. See [docs/HANDOVER.md](docs/HANDOVER.md) and [CHANGELOG.md](CHANGELOG.md).
+
+## Live demo
+
+**<https://graduation-mis-576044842106.europe-west1.run.app>**. All data is synthetic.
+
+On the sign-in page, choose one of the demo buttons. Each one signs you in as a different role:
+
+| Account | Role | What you can see |
+|---|---|---|
+| `admin.demo@example.org` | Programme Admin | Everything, including programme configuration and team members |
+| `me.demo@example.org` | M&E Officer | Participants, identity reveal (audited), disbursements, graduation, CSV export, API |
+| `mentor.demo@example.org` | Field Mentor | Participants and mentor visits in their own areas only |
+| `viewer.demo@example.org` | Government Viewer | Aggregates only, with small numbers suppressed |
+
+The demo password is not written here because the sign-in page fills it in. The first request after a
+quiet period can take a few seconds, because the service scales to zero.
 
 ---
 

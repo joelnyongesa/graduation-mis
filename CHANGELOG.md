@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Link previews: every page has a description, Open Graph tags and a 1200×630 preview image
+  (`static/img/og-image.png`), so a shared link shows a title, text and picture in chat apps and on
+  social sites.
+- A favicon (SVG, ICO and a 180 px Apple touch icon). `/favicon.ico` redirects to the static icon.
+
 ## [0.10.2] - 2026-12-03
 
 ### Fixed
